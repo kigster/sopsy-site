@@ -97,14 +97,14 @@ export const whatsNew: WhatsNewItem[] = [
     icon: "🗂️",
     tag: "2.1 · re-keying",
     title: "Re-keying finds every file",
-    body: "Adding, removing or rotating a recipient, approving a member and <code>rotate-data-key</code> follow your <code>.sops.yaml</code> creation rules over the files git lists, so nested secrets are re-keyed too. The rules match the way sops reads them. When sopsy cannot follow them, <code>remove</code>, <code>rotate</code> and <code>rotate-data-key</code> stop before changing anything instead of re-keying the wrong set.",
+    body: "Adding, removing or rotating a recipient, approving a member and <code>rotate-data-key</code> follow your <code>.sops.yaml</code> creation rules over the files git lists, so nested secrets are re-keyed too. The rules match the way sops reads them. When sopsy cannot follow them, <code>add</code> and <code>approve</code> warn, while <code>remove</code>, <code>rotate</code> and <code>rotate-data-key</code> stop before changing anything, unless you pass <code>-y</code> to re-key only the glob matches.",
     cmds: ['sopsy recipient remove "Alan Turing"'],
   },
   {
     icon: "🛡️",
     tag: "2.1 · encrypt · decrypt",
     title: "Clear errors, kept backups",
-    body: "<code>decrypt</code> and <code>run</code> first check that a file is SOPS-encrypted, and refuse plaintext or a raw age file with a clear message, before any YubiKey prompt. <code>encrypt -O</code> backs up a plaintext target as a gitignored <code>.bak</code> before replacing it, as <code>decrypt</code> does. Binary secrets round-trip byte for byte, and every artifact follows one name: <code>&lt;name&gt;.&lt;ext&gt;.encrypted</code>.",
+    body: "<code>decrypt</code> and <code>run</code> first check that a file is SOPS-encrypted, and refuse plaintext or a raw age file with a clear message, before any YubiKey prompt. <code>encrypt -O</code> backs up a plaintext target as a gitignored <code>.bak</code> before replacing it, as <code>decrypt</code> does. Binary secrets round-trip byte for byte. Every artifact follows one name, <code>&lt;name&gt;.&lt;ext&gt;.encrypted</code>, and <code>init</code> no longer adds <code>config/*.encrypted.yaml</code>.",
     cmds: [
       "sopsy encrypt config/app.yaml -o config/app.yaml.encrypted",
       "sopsy encrypt .env -w -O",
