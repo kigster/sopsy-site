@@ -558,7 +558,7 @@ samp {
   }
 }
 
-/* ------------------------- what's new in 2.0 --------------------------- */
+/* ------------------------- what's new in 2.2 --------------------------- */
 .new__grid {
   margin-top: clamp(2.2rem, 5vw, 3.4rem);
   display: grid;
@@ -592,6 +592,8 @@ samp {
   color: var(--lime);
   font-family: var(--font-mono);
   font-size: 0.85em;
+  /* A flag split at its hyphen (`--allow-` / `expired`) reads as two words. */
+  white-space: nowrap;
 }
 .new__cmds {
   margin-top: auto;

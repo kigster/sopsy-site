@@ -40,7 +40,7 @@ src/
   pages/index.astro       # the single page — imports and orders every section
   layouts/Base.astro      # <head>, Google Fonts, and the scroll-reveal + copy JS
   components/*.astro      # one component per page section (Hero, Features, …)
-  data/*.ts               # data for the "What's new in 2.0" and team-scenario sections
+  data/*.ts               # data for the "What's new in 2.2" and team-scenario sections
   styles/global.css       # design system: tokens, type scale, all section styles
 public/                   # static assets served as-is (favicon.svg, etc.)
 astro.config.mjs          # site URL + build options

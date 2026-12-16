@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import { whatsNew } from "../src/data/whatsnew";
 import { team, dennisPolicy, cachingTips } from "../src/data/teams";
 
-// Subcommands sopsy 2.0 ships, from the sopsy README "Command Reference".
+// Subcommands sopsy 2.2 ships, from the sopsy README "Command Reference".
 // A command on the site that is not in this list does not exist.
 const SUBCOMMANDS = new Set([
   "init",
@@ -26,7 +26,10 @@ const SUBCOMMANDS = new Set([
   "enclave",
 ]);
 
-// Flags the site's new sections use, each checked against the sopsy README.
+// Flags the site's new sections use, each checked against the sopsy 2.2
+// README. 2.2 removed `--force` (each command now names what it allows, e.g.
+// `--overwrite`, `--allow-expired`) and `--[no-]external-symlinks`, so neither
+// may appear here.
 const FLAGS = new Set([
   "-A",
   "--allow-stores",
@@ -38,7 +41,32 @@ const FLAGS = new Set([
   "--new-data-key",
   "--list",
   "--help",
+  "-o",
+  "-w",
+  "-O",
+  "-f",
+  "--type",
+  "--allow-expired",
 ]);
+
+// Flags 2.2 removed; a command using one fails with an unknown-flag error.
+const REMOVED_FLAGS = [
+  "--force",
+  "--external-symlinks",
+  "--no-external-symlinks",
+];
+
+// The 2.0 cards, in order. The 2.2 list appends to them and never drops one.
+const CARDS_2_0 = [
+  "key stores",
+  "yubikey",
+  "run",
+  "set / unset",
+  "rotate",
+  "rotate-data-key",
+  "deps",
+  "yubikey · enclave",
+];
 
 // Placeholder people must be fictional or historical. These are real.
 const FORBIDDEN = [/konstantin/i, /gredeskoul/i, /elena/i, /bondarchuk/i];
@@ -56,7 +84,7 @@ const sopsyCommands = [
   ...cachingTips.map((t) => t.cmd),
 ].map((c) => c.split("|").pop()!.trim()); // `op read … | sopsy set KEY`
 
-describe("sopsy commands shown in the 2.0 sections", () => {
+describe("sopsy commands shown in the 2.2 sections", () => {
   it("all call sopsy", () => {
     for (const cmd of sopsyCommands) expect(cmd).toStartWith("sopsy ");
   });
@@ -76,9 +104,13 @@ describe("sopsy commands shown in the 2.0 sections", () => {
       }
     }
   });
+
+  it("never use a flag 2.2 removed", () => {
+    for (const flag of REMOVED_FLAGS) expect(FLAGS.has(flag)).toBe(false);
+  });
 });
 
-describe("What's new in 2.0", () => {
+describe("What's new in 2.2", () => {
   it("has a title, body and at least one command per card", () => {
     expect(whatsNew.length).toBeGreaterThan(0);
     for (const n of whatsNew) {
@@ -91,6 +123,37 @@ describe("What's new in 2.0", () => {
   it("has unique tags", () => {
     const tags = whatsNew.map((n) => n.tag);
     expect(new Set(tags).size).toBe(tags.length);
+  });
+
+  it("keeps every 2.0 card first, in order", () => {
+    expect(whatsNew.slice(0, CARDS_2_0.length).map((n) => n.tag)).toEqual(
+      CARDS_2_0,
+    );
+  });
+
+  it("tags every appended card with its 2.1 or 2.2 version", () => {
+    const appended = whatsNew.slice(CARDS_2_0.length);
+    expect(appended.length).toBeGreaterThan(0);
+    for (const n of appended) expect(n.tag).toMatch(/^2\.[12] · /);
+  });
+
+  it("fills the two-column grid evenly", () => {
+    expect(whatsNew.length % 2).toBe(0);
+  });
+
+  it("tells users what to do when upgrading to 2.2", () => {
+    const upgrade = whatsNew.find((n) => n.tag === "2.2 · upgrading")!;
+    for (const needle of [
+      "symlink",
+      "--external-symlinks",
+      "--force",
+      "--overwrite",
+      "--allow-ancestor-repo",
+      "--allow-expired",
+      "sopsy check",
+    ]) {
+      expect(upgrade.body).toContain(needle);
+    }
   });
 
   it("covers the headline 2.0 commands", () => {
@@ -160,6 +223,7 @@ describe("site copy", () => {
       expect(text).not.toContain("sopsy setup");
       expect(text).not.toContain("--require");
       expect(text).not.toContain("brew trust kigster/tap");
+      for (const flag of REMOVED_FLAGS) expect(text).not.toContain(flag);
     }
   });
 });
