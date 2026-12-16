@@ -264,7 +264,10 @@ const ogImageAlt =
             io.unobserve(e.target);
           }
         },
-        { threshold: 0.16, rootMargin: "0px 0px -8% 0px" },
+        // Reveal once the top edge rises above the bottom 12% of the viewport.
+        // A ratio threshold never fires for blocks taller than about six
+        // screens (the What's new grid, stacked on a phone), so it stays hidden.
+        { threshold: 0, rootMargin: "0px 0px -12% 0px" },
       );
       document.addEventListener("astro:before-swap", () => io.disconnect());
 
