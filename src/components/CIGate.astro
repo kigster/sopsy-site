@@ -7,6 +7,8 @@ const invariants = [
   "no plaintext secrets tracked",
   "every encrypted file carries sops metadata",
   "a break-glass recipient is configured",
+  "no plaintext <b>.bak</b> backup tracked",
+  "no encrypted file is a symlink",
 ];
 ---
 
@@ -15,7 +17,7 @@ const invariants = [
     <div data-reveal>
       <p class="eyebrow">The CI gate</p>
       <h2 class="section-title">
-        Seven invariants stand between you and a leak.
+        Nine invariants stand between you and a leak.
       </h2>
       <p class="section-lead">
         <code class="mono lime">sopsy check</code> is the sops-hygiene gate for CI
