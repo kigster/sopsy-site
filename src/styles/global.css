@@ -592,6 +592,8 @@ samp {
   color: var(--lime);
   font-family: var(--font-mono);
   font-size: 0.85em;
+  /* A flag split at its hyphen (`--allow-` / `expired`) reads as two words. */
+  white-space: nowrap;
 }
 .new__cmds {
   margin-top: auto;
