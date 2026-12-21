@@ -25,6 +25,8 @@ interface Box {
 
 const boxes: Box[] = [];
 const prompts: string[] = [];
+// Shell snippets: they break after `;` or `||`, so they need no backslash.
+const snippets: string[] = [];
 
 beforeAll(async () => {
   if (!existsSync(dist + "index.html"))
@@ -33,6 +35,7 @@ beforeAll(async () => {
   for await (const page of new Bun.Glob("**/*.html").scan(dist)) {
     const pageBoxes: Box[] = [];
     const pagePrompts: string[] = [];
+    const pageSnippets: string[] = [];
     new HTMLRewriter()
       .on(".copyfield", {
         element() {
@@ -57,10 +60,19 @@ beforeAll(async () => {
           pagePrompts[pagePrompts.length - 1] += chunk.text;
         },
       })
+      .on(".feature__cmd", {
+        element() {
+          pageSnippets.push("");
+        },
+        text(chunk) {
+          pageSnippets[pageSnippets.length - 1] += chunk.text;
+        },
+      })
       .transform(await Bun.file(dist + page).text());
     for (const { shown, copied } of pageBoxes)
       boxes.push({ page, shown: decode(shown), copied: decode(copied) });
     prompts.push(...pagePrompts.map(decode));
+    snippets.push(...pageSnippets.map(decode));
   }
 });
 
@@ -76,6 +88,12 @@ describe("commands on the built pages", () => {
       expect(copied).not.toContain("\n");
       expect(copied).toBe(oneLineCommand(shown));
     }
+  });
+
+  it("keep shell snippets within the line limit", () => {
+    expect(snippets.length).toBeGreaterThan(0);
+    for (const line of snippets.flatMap((s) => s.split("\n")))
+      expect(line.length).toBeLessThanOrEqual(MAX_COMMAND_LINE);
   });
 
   it("break long lines with a backslash", () => {

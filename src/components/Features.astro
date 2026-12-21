@@ -38,7 +38,8 @@ const features = [
   {
     icon: "🔁",
     title: "Scriptable encrypt / decrypt",
-    body: `One-shot, no-editor crypto for scripts and CI. <code>sopsy encrypt .env -o .env.encrypted</code> and <code>sopsy decrypt .env.encrypted</code> (to stdout, or <code>-o</code> a file). Structured <code>.env</code> / JSON / YAML / INI encrypt <em>values only</em>; everything else becomes one binary blob. Load a dotenv file into your shell with <code>direnv</code> and no plaintext on disk: <code>sopsy dotenv decrypt</code> prints one safely quoted <code>export</code> line per value. Capture it before <code>eval</code>, so a failed decrypt fails the load:<code class="feature__cmd">sopsy_env="$(sopsy dotenv decrypt)" || exit 1;
+    body: `One-shot, no-editor crypto for scripts and CI. <code>sopsy encrypt .env -o .env.encrypted</code> and <code>sopsy decrypt .env.encrypted</code> (to stdout, or <code>-o</code> a file). Structured <code>.env</code> / JSON / YAML / INI encrypt <em>values only</em>; everything else becomes one binary blob. Load a dotenv file into your shell with <code>direnv</code> and no plaintext on disk: <code>sopsy dotenv decrypt</code> prints one safely quoted <code>export</code> line per value. Capture it before <code>eval</code>, so a failed decrypt fails the load:<code class="feature__cmd">sopsy_env="$(sopsy dotenv decrypt)" ||
+  exit 1;
 eval "$sopsy_env";
 unset sopsy_env</code>`,
     span: "feature--full",

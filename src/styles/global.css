@@ -361,7 +361,7 @@ samp {
 }
 .terminal__body .prompt {
   color: var(--lime);
-  /* Hang wrapped lines under the command, not under its `$`. */
+  /* Hang wrapped lines under the command, not under its `❯`. */
   padding-left: 2ch;
   text-indent: -2ch;
 }
