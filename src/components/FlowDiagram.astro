@@ -20,6 +20,7 @@ interface Step {
 interface Scenario {
   id: string;
   tab: string;
+  tabShort?: string; // the tab's label on narrow screens, where it must fit
   title: string;
   commands: string[];
   idle: NodeId[]; // components not involved in this scenario
@@ -31,6 +32,7 @@ const scenarios: Scenario[] = [
   {
     id: "init",
     tab: "Initialize",
+    tabShort: "init",
     title: "Grace bootstraps the repo with a YubiKey",
     commands: ["sopsy init -s yubikey"],
     idle: ["enclave"],
@@ -137,6 +139,7 @@ const scenarios: Scenario[] = [
   {
     id: "encrypt",
     tab: "Encrypt .env",
+    tabShort: "encrypt",
     title: "Encrypt .env into .env.encrypted",
     commands: ["sopsy encrypt .env -o .env.encrypted"],
     idle: ["yubikey", "enclave"],
@@ -279,7 +282,10 @@ const edges = scenarios.flatMap((sc) =>
               data-scenario={sc.id}
             >
               <span class="fd__tabnum">{i + 1}</span>
-              {sc.tab}
+              <span class={sc.tabShort ? "fd__tablong" : undefined}>
+                {sc.tab}
+              </span>
+              {sc.tabShort && <span class="fd__tabshort">{sc.tabShort}</span>}
             </button>
           ))
         }
@@ -806,6 +812,31 @@ const edges = scenarios.flatMap((sc) =>
   .fd__tab[aria-selected="true"] .fd__tabnum {
     background: var(--rust);
     color: var(--ink);
+  }
+  .fd__tabshort {
+    display: none;
+  }
+  /* Phones: short labels, smaller numbers and tighter pills, so all three
+     tabs fit on one row. */
+  @media (max-width: 760px) {
+    .fd__tabs {
+      gap: 0.4rem;
+    }
+    .fd__tab {
+      gap: 0.4rem;
+      padding: 0.45rem 0.8rem 0.45rem 0.45rem;
+    }
+    .fd__tabnum {
+      width: 1.3rem;
+      height: 1.3rem;
+      font-size: 0.68rem;
+    }
+    .fd__tablong {
+      display: none;
+    }
+    .fd__tabshort {
+      display: inline;
+    }
   }
 
   /* ----- stage ----- */
