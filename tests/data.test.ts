@@ -195,7 +195,7 @@ describe("What's new in 2.3", () => {
     }
   });
 
-  it("covers the headline 2.0 commands", () => {
+  it("covers the headline 2.0 and 2.3 commands", () => {
     const all = whatsNew.flatMap((n) => n.cmds).join("\n");
     for (const needle of [
       "--allow-stores",
