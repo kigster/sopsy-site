@@ -23,8 +23,8 @@ export const docRoutes: DocRoute[] = [
   },
   {
     slug: "new",
-    label: "New in 2.2",
-    title: "What's new in 2.2",
+    label: "New in 2.3",
+    title: "What's new in 2.3",
     anchors: ["new"],
   },
   {
