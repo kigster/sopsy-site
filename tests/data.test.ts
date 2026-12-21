@@ -27,6 +27,9 @@ const SUBCOMMANDS = new Set([
   "dotenv",
 ]);
 
+// `sopsy dotenv` has exactly these subcommands in 2.3.
+const DOTENV_SUBCOMMANDS = new Set(["decrypt", "run"]);
+
 // Flags the site's new sections use, each checked against the sopsy 2.3
 // README. 2.2 removed `--force` (each command now names what it allows, e.g.
 // `--overwrite`, `--allow-expired`) and `--[no-]external-symlinks`, so neither
@@ -95,7 +98,9 @@ describe("sopsy commands shown in the What's new and team sections", () => {
 
   it("use only subcommands that exist", () => {
     for (const cmd of sopsyCommands) {
-      expect(SUBCOMMANDS.has(cmd.split(/\s+/)[1])).toBe(true);
+      const [, sub, nested] = cmd.split(/\s+/);
+      expect(SUBCOMMANDS.has(sub)).toBe(true);
+      if (sub === "dotenv") expect(DOTENV_SUBCOMMANDS.has(nested)).toBe(true);
     }
   });
 
@@ -144,13 +149,20 @@ describe("What's new in 2.3", () => {
   it("lists the appended cards newest release first", () => {
     const versions = whatsNew
       .slice(CARDS_2_0.length)
-      .map((n) => Number(n.tag.slice(2, 3)));
+      .map((n) => Number(/^2\.(\d+) · /.exec(n.tag)![1]));
     expect(versions).toEqual([...versions].sort((a, b) => b - a));
   });
 
   it("tells users what to do when upgrading to 2.3", () => {
-    const upgrade = whatsNew.find((n) => n.tag === "2.3 · upgrading")!;
-    for (const needle of ["3.12.0", "brew upgrade sops", "-y", "--no-pq"]) {
+    const upgrade = whatsNew.find((n) => n.tag === "2.3 · upgrading");
+    if (!upgrade) throw new Error('no "2.3 · upgrading" card');
+    for (const needle of [
+      "3.12.0",
+      "brew upgrade sops",
+      "<code>-y</code>",
+      "SOPSY_ASSUME_YES",
+      "--no-pq",
+    ]) {
       expect(upgrade.body).toContain(needle);
     }
   });
@@ -253,7 +265,8 @@ describe("site copy", () => {
       expect(text).not.toContain("brew trust kigster/tap");
       // 2.3: `sed 's/^/export /'` over decrypted output prints every secret
       // on a comment line; the site shows `sopsy dotenv decrypt` instead.
-      expect(text).not.toMatch(/sopsy decrypt[^<]*\| *sed/);
+      expect(text).not.toMatch(/sopsy decrypt[^<]*\|\s*sed/);
+      expect(text).not.toMatch(/s\/\^(\([^)]*\))?\/export/);
       for (const flag of REMOVED_FLAGS) expect(text).not.toContain(flag);
     }
   });

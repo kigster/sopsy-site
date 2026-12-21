@@ -35,13 +35,35 @@ describe("post-quantum section", () => {
       expect(byKey[sw].tone).toBe("ok");
       expect(byKey[sw].type).toContain("Post-quantum");
     }
-    const ifAnyClassic = pqPoints.find((p) => p.kbd === "the catch")!;
+    const ifAnyClassic = pqPoints.find((p) => p.kbd === "the catch");
+    if (!ifAnyClassic) throw new Error('no "the catch" card');
     expect(ifAnyClassic.h).toContain("weakest recipient");
     expect(ifAnyClassic.p).toContain("only when every recipient");
   });
 
   it("explains both flags and the default", () => {
-    expect(pqFlags.map((r) => r.flags)).toEqual(["neither", "--pq", "--no-pq"]);
+    expect(pqFlags.map((r) => r.flags)).toEqual([
+      "Neither flag",
+      "--pq",
+      "--no-pq",
+    ]);
+  });
+
+  it("says how to recover from classic wraps left in Git history", async () => {
+    // Old commits hold classic wraps of the same data key HEAD uses, so the
+    // copy must name a data-key rotation and changing the values.
+    const component = await Bun.file(
+      root + "src/components/PostQuantum.astro",
+    ).text();
+    for (const needle of [
+      "same data key",
+      "sopsy rotate-data-key",
+      "--new-data-key",
+      "change the values",
+      "SOPSY_ASSUME_YES",
+    ]) {
+      expect(component).toContain(needle);
+    }
   });
 
   it("renders on the security page with the id What's new links to", async () => {
