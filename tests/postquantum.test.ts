@@ -49,6 +49,13 @@ describe("post-quantum section", () => {
     expect(ifAnyClassic.p).toContain("only when every recipient");
   });
 
+  it("is introduced, limits included, where the security page opens", async () => {
+    const intro = await Bun.file(root + "src/components/Enclave.astro").text();
+    expect(intro).toContain("#${POST_QUANTUM_ID}");
+    expect(intro).toContain("post-quantum by default");
+    expect(intro).toContain("still classic P-256");
+  });
+
   it("explains both flags and the default", () => {
     expect(pqFlags.map((r) => r.flags)).toEqual([
       "Neither flag",
