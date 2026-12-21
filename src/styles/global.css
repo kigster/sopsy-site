@@ -1295,10 +1295,9 @@ samp {
   margin-bottom: 1.6rem;
 }
 .hero h1 {
-  font-size: calc(clamp(2.6rem, 1.2rem + 5.2vw, 5.4rem) * 0.7);
+  font-size: clamp(1.5rem, 0.59rem + 2.55vw, 2.65rem);
   letter-spacing: -0.04em;
-  line-height: 0.95;
-  max-width: 22ch;
+  line-height: 1.05;
   overflow-wrap: break-word;
 }
 .hero__cols {
@@ -1322,9 +1321,6 @@ samp {
 @media (max-width: 940px) {
   .hero__cols {
     grid-template-columns: 1fr;
-  }
-  .hero h1 {
-    max-width: 20ch;
   }
 }
 .hero h1 .swap {
