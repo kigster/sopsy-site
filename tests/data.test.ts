@@ -63,7 +63,8 @@ const REMOVED_FLAGS = [
   "--no-external-symlinks",
 ];
 
-// The 2.0 cards, in order. Later releases append to them and never drop one.
+// The 2.0 cards, in order. Later releases add their cards after these and
+// never drop one.
 const CARDS_2_0 = [
   "key stores",
   "yubikey",

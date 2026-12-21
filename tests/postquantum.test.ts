@@ -27,6 +27,14 @@ describe("post-quantum section", () => {
     // sopsy 2.3 only makes keychain, file, break-glass and CI keys
     // post-quantum; the Enclave and YubiKey plugins make their own P-256 keys.
     const byKey = Object.fromEntries(pqKeys.map((r) => [r.key, r]));
+    expect(Object.keys(byKey).sort()).toEqual([
+      "break-glass",
+      "ci",
+      "enclave",
+      "file",
+      "keychain",
+      "yubikey",
+    ]);
     for (const hw of ["enclave", "yubikey"]) {
       expect(byKey[hw].tone).toBe("warn");
       expect(byKey[hw].type).toContain("Classic");
@@ -78,7 +86,8 @@ describe("post-quantum section", () => {
 
 describe("What's new links to the post-quantum section", () => {
   it("from the 2.3 post-quantum card", () => {
-    const card = whatsNew.find((n) => n.tag === "2.3 · post-quantum")!;
+    const card = whatsNew.find((n) => n.tag === "2.3 · post-quantum");
+    if (!card) throw new Error('no "2.3 · post-quantum" card');
     expect(card.more?.href).toBe(`${routeHref("security")}#${POST_QUANTUM_ID}`);
   });
 });
