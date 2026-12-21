@@ -1,6 +1,8 @@
 // The "Team scenarios" story, mirroring the sopsy README section of the same
 // name: one team, four people, one policy. The people are historical figures,
 // never real users; tests/data.test.ts enforces that.
+import { wrapCommand } from "../command";
+
 export interface TeamMember {
   name: string;
   role: string;
@@ -31,7 +33,11 @@ export const team: TeamMember[] = [
     role: "engineer",
     store: "YubiKey",
     accent: "yubikey",
-    cmd: 'sopsy join "Alan Turing" -s yubikey -c cached -b cached',
+    cmd: wrapCommand(
+      'sopsy join "Alan Turing"',
+      "-s yubikey -c cached",
+      "-b cached",
+    ),
     notes: [
       "<code>-c cached</code>: the PIN is asked once per session, until the YubiKey is unplugged.",
       "<code>-b cached</code>: after the PIN, one touch, then not again for 15 seconds.",
@@ -112,7 +118,11 @@ export const cachingTips: CachingTip[] = [
   {
     h: "PIN once, no touch",
     p: "A YubiKey key that asks for the PIN once per session and never for a touch. Policies are fixed in the key, so rotate to change them.",
-    cmd: "sopsy recipient rotate -s yubikey -c cached -b never",
+    cmd: wrapCommand(
+      "sopsy recipient rotate",
+      "-s yubikey -c cached",
+      "-b never",
+    ),
   },
   {
     h: "Skip .env entirely",

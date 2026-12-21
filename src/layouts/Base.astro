@@ -3,6 +3,7 @@ import "../styles/global.css";
 // Print rules live in their own @media print block, so every page prints as docs.
 import "../styles/print.css";
 import { ClientRouter, fade } from "astro:transitions";
+import { fitRules } from "../command";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
 
@@ -33,7 +34,11 @@ const ogImageAlt =
 
 <!doctype html>
 <!-- Page changes cross-fade; Astro skips the animation under prefers-reduced-motion. -->
-<html lang="en" transition:animate={fade({ duration: "0.25s" })}>
+<html
+  lang="en"
+  data-theme="light"
+  transition:animate={fade({ duration: "0.25s" })}
+>
   <head>
     <!-- Google tag (gtag.js) -->
     <script
@@ -53,9 +58,9 @@ const ogImageAlt =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Set the theme before first paint so there is no flash. Dark is the
+    <!-- Set the theme before first paint so there is no flash. Light is the
          default; a stored choice (if any) wins. We intentionally do NOT follow
-         prefers-color-scheme, to keep dark as the default experience. -->
+         prefers-color-scheme, to keep light as the default experience. -->
     <script is:inline>
       (function () {
         function apply() {
@@ -63,12 +68,12 @@ const ogImageAlt =
           try {
             t = localStorage.getItem("sopsy-theme");
           } catch (e) {}
-          if (t !== "light" && t !== "dark") t = "dark";
+          if (t !== "light" && t !== "dark") t = "light";
           document.documentElement.setAttribute("data-theme", t);
         }
         apply();
         // A client-side navigation replaces <html>'s attributes with the new
-        // page's, which carry no theme: put the stored one back before paint.
+        // page's, which carry the default theme: put the stored one back before paint.
         document.addEventListener("astro:after-swap", apply);
       })();
     </script>
@@ -93,7 +98,7 @@ const ogImageAlt =
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    <meta name="theme-color" content="#121318" />
+    <meta name="theme-color" content="#faf7f1" />
 
     <link
       rel="icon"
@@ -109,6 +114,7 @@ const ogImageAlt =
       href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Nunito:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
+    <style is:inline set:html={fitRules()}></style>
     <ClientRouter />
     <slot name="head" />
   </head>
@@ -141,7 +147,7 @@ const ogImageAlt =
         });
       });
 
-      // Theme toggle — dark is the default; the chosen theme persists in
+      // Theme toggle — light is the default; the chosen theme persists in
       // localStorage. The initial data-theme is already set by the inline
       // head script above, so there is no flash on load.
       const root = document.documentElement;
@@ -274,7 +280,7 @@ const ogImageAlt =
       // Everything below runs for each page, the first one included.
       document.addEventListener("astro:page-load", () => {
         setOpen(false);
-        syncTheme(root.getAttribute("data-theme") ?? "dark");
+        syncTheme(root.getAttribute("data-theme") ?? "light");
 
         // The nav is persisted, so mark the current route here as well.
         const here = location.pathname.replace(/\/$/, "");
@@ -312,11 +318,12 @@ const ogImageAlt =
                   location: btn.closest("[id]")?.id ?? "unknown",
                 });
                 await navigator.clipboard.writeText(cmd);
-                const prev = btn.textContent;
-                btn.textContent = "copied ✓";
+                const label = btn.getAttribute("aria-label") ?? "";
+                if (btn.classList.contains("copied")) return;
+                btn.setAttribute("aria-label", "Copied");
                 btn.classList.add("copied");
                 setTimeout(() => {
-                  btn.textContent = prev;
+                  btn.setAttribute("aria-label", label);
                   btn.classList.remove("copied");
                 }, 1600);
               } catch {

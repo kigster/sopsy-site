@@ -2,6 +2,7 @@
 // ones, newest release first, each tagged with its version. Every command
 // shown uses a subcommand and flags from the sopsy README; tests/data.test.ts
 // checks them against allow-lists taken from it.
+import { wrapCommand } from "../command";
 import { routeHref } from "../routes";
 import { POST_QUANTUM_ID } from "./postquantum";
 
@@ -23,14 +24,20 @@ export const whatsNew: WhatsNewItem[] = [
     tag: "key stores",
     title: "Four key stores, and a policy for the repo",
     body: "Your key lives in the Secure Enclave (on-chip), a YubiKey (external hardware), the OS keychain or a plaintext file. <code>init</code> records which stores members may use, hardware only by default, and <code>--store auto</code> picks the strongest one your machine has. Hardware always comes before software, whatever order the list is in.",
-    cmds: ["sopsy init --allow-stores yubikey,enclave"],
+    cmds: [wrapCommand("sopsy init", "--allow-stores yubikey,enclave")],
   },
   {
     icon: "🔑",
     tag: "yubikey",
     title: "YubiKey, without the friction",
     body: "sopsy asks you to plug the YubiKey in instead of failing, reminds you to touch it after the PIN, and caches the PIN for the session with <code>-c cached</code>. Making a key without your YubiKey on you? Press <code>e</code> to use the Secure Enclave instead. Several keys fit on one YubiKey; pick one with <code>--yubikey-slot</code>.",
-    cmds: ['sopsy join "Alan Turing" -s yubikey -c cached -b cached'],
+    cmds: [
+      wrapCommand(
+        'sopsy join "Alan Turing"',
+        "-s yubikey -c cached",
+        "-b cached",
+      ),
+    ],
   },
   {
     icon: "🚀",
@@ -44,7 +51,10 @@ export const whatsNew: WhatsNewItem[] = [
     tag: "set / unset",
     title: "Change one value, no editor",
     body: "<code>sopsy set KEY</code> asks for the value with hidden input, or reads it from stdin, so it never lands in your shell history or a process listing. <code>sopsy unset</code> removes a key. <code>set</code> needs sops 3.11 or newer.",
-    cmds: ["sopsy set API_KEY", "op read op://dev/api/key | sopsy set API_KEY"],
+    cmds: [
+      "sopsy set API_KEY",
+      wrapCommand("op read op://dev/api/key |", "sopsy set API_KEY"),
+    ],
   },
   {
     icon: "🔄",
@@ -84,7 +94,7 @@ export const whatsNew: WhatsNewItem[] = [
     body: "<code>sopsy dotenv decrypt</code> prints one single-quoted <code>export NAME='value'</code> line per value, with comments and blank lines gone, so <code>eval</code> in <code>.envrc</code> exports every value exactly as the dotenv file defines it: <code>#</code>, <code>$</code> and spaces included. Capture it first, as <code>sopsy_env=\"$(sopsy dotenv decrypt)\" || exit 1</code>, so a failed decrypt fails the load. It replaces the <code>sed 's/^/export /'</code> recipe, where a comment line became a bare <code>export</code> that printed every secret.",
     cmds: [
       "sopsy dotenv decrypt",
-      "sopsy dotenv decrypt staging.env.encrypted",
+      wrapCommand("sopsy dotenv decrypt", "staging.env.encrypted"),
     ],
   },
   {
@@ -92,7 +102,7 @@ export const whatsNew: WhatsNewItem[] = [
     tag: "2.3 · dotenv run",
     title: "$NAME on the command line",
     body: "<code>sopsy run</code> starts the program itself, so a <code>$DATABASE_URL</code> in its arguments never expands. <code>sopsy dotenv run</code> runs the command line through <code>/bin/sh</code> with the values sourced, from a <code>0600</code> temporary file the shell deletes before the command starts. The shell gets the decrypted values plus only the inherited variables on the <code>.sopsy.yml</code> allowlist; <code>--with-current-env</code> passes all but the disallowlist.",
-    cmds: [`sopsy dotenv run -- 'psql "$DATABASE_URL"'`],
+    cmds: [wrapCommand("sopsy dotenv run --", `'psql "$DATABASE_URL"'`)],
   },
   {
     icon: "⚛️",
@@ -124,14 +134,17 @@ export const whatsNew: WhatsNewItem[] = [
     tag: "2.2 · upgrading",
     title: "Upgrading to 2.2",
     body: "Replace each symlinked secret or config file with the real file. <code>--external-symlinks</code> is gone, and so is <code>--force</code>: each command now names what it allows, as <code>init --overwrite</code> or <code>--allow-ancestor-repo</code>, <code>approve --allow-expired</code>, and <code>--overwrite</code> for <code>recipient break-glass</code> and <code>recipient ci</code>. Then run <code>sopsy check</code> before you push: CI that passed on 2.1 can now fail.",
-    cmds: ["sopsy check", 'sopsy approve "Grace Hopper" --allow-expired'],
+    cmds: [
+      "sopsy check",
+      wrapCommand('sopsy approve "Grace Hopper"', "--allow-expired"),
+    ],
   },
   {
     icon: "🚦",
     tag: "2.2 · check",
     title: "A stricter CI gate",
     body: "<code>sopsy check</code> now runs nine invariants, still without a key. It judges every <code>*.encrypted</code> file git tracks, at any depth, and fails one that no creation rule covers. It also fails a plaintext <code>.bak</code> backup that got committed, with the <code>git rm --cached</code> that fixes it, and a symlinked encrypted file. Files with non-ASCII names are no longer missed.",
-    cmds: ['sopsy check && echo "secrets hygiene: OK"'],
+    cmds: [wrapCommand("sopsy check &&", 'echo "secrets hygiene: OK"')],
   },
   {
     icon: "🗂️",
@@ -146,7 +159,10 @@ export const whatsNew: WhatsNewItem[] = [
     title: "Clear errors, kept backups",
     body: "<code>decrypt</code> and <code>run</code> first check that a file is SOPS-encrypted, and refuse plaintext or a raw age file with a clear message, before any YubiKey prompt. <code>encrypt -O</code> backs up a plaintext target as a gitignored <code>.bak</code> before replacing it, as <code>decrypt</code> does. Binary secrets round-trip byte for byte. Every artifact follows one name, <code>&lt;name&gt;.&lt;ext&gt;.encrypted</code>, and <code>init</code> no longer adds <code>config/*.encrypted.yaml</code>.",
     cmds: [
-      "sopsy encrypt config/app.yaml -o config/app.yaml.encrypted",
+      wrapCommand(
+        "sopsy encrypt config/app.yaml",
+        "-o config/app.yaml.encrypted",
+      ),
       "sopsy encrypt .env -w -O",
     ],
   },
@@ -155,6 +171,8 @@ export const whatsNew: WhatsNewItem[] = [
     tag: "2.1 · reliability",
     title: "Fewer surprises",
     body: "An empty pipe into <code>sopsy set</code> is refused, so an unset variable cannot blank a secret. <code>run</code> reads <code>export KEY=</code> lines as a shell does, lets the last value win and honors <code>--type</code>. Git errors are reported as git errors, not as a missing repository. <code>SOPSY_KEYS_FILE</code> always wins over an inherited <code>SOPS_AGE_KEY_FILE</code>, and the error line and bare help honor <code>--no-color</code>.",
-    cmds: ["sopsy run -f app.encrypted --type dotenv -- bin/dev"],
+    cmds: [
+      wrapCommand("sopsy run -f app.encrypted", "--type dotenv -- bin/dev"),
+    ],
   },
 ];

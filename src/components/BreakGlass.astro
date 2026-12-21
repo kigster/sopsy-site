@@ -1,4 +1,7 @@
 ---
+import Command from "./Command.astro";
+import { wrapCommand } from "../command";
+
 // The whole ceremony — generate, hand off, delete, register — is one command.
 ---
 
@@ -38,12 +41,18 @@
               <div class="terminal__dots"><i></i><i></i><i></i></div>
               <span class="terminal__title">offline · once</span>
             </div>
-            <div class="terminal__body">
+            <div class="terminal__body command-container">
               <span class="ln cmt"
                 ># one guided ceremony: generate → store → delete → register</span
               >
               <span class="ln prompt"
-                >sopsy recipient break-glass -o break-glass</span
+                ><Command
+                  command={wrapCommand(
+                    "sopsy recipient break-glass",
+                    "-o break-glass",
+                  )}
+                  extra={2}
+                /></span
               >
               <span class="ln ok">
                 ✔ wrote break-glass.private + break-glass.public</span

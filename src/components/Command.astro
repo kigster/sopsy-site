@@ -1,0 +1,35 @@
+---
+// A command that breaks only when its container is too narrow for one line.
+// The nearest `.command-container` is the one measured; see fitRules.
+import { oneLineCommand, withBreak } from "../command";
+
+interface Props {
+  command: string;
+  /** Characters the container also has to fit, such as a prompt. */
+  extra?: number;
+}
+
+const { extra = 0 } = Astro.props;
+const command = withBreak(Astro.props.command);
+const breaks = command.includes("\n");
+const fit = breaks && `fit-${oneLineCommand(command).length + extra}`;
+// Splits into words, spaces and `\` breaks. Each word is its own box, so a very
+// narrow screen wraps between words and never inside a flag.
+const parts = command.split(/( \\\n *| +)/).filter(Boolean);
+---
+
+<span class:list={["command", fit]}
+  >{
+    parts.map((part) => {
+      if (part.trim() === "") return <Fragment>{part}</Fragment>;
+      if (!part.includes("\n"))
+        return <span class="command__word">{part}</span>;
+      return (
+        <Fragment>
+          <span class="command__space"> </span>
+          <span class="command__break">{part}</span>
+        </Fragment>
+      );
+    })
+  }</span
+>

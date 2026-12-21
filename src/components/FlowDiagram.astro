@@ -1,4 +1,5 @@
 ---
+import Command from "./Command.astro";
 // The opening animated diagram: five components (two hardware keys, sopsy,
 // the Git repo, and the dev secrets) and three scenarios that rewire them.
 // Every edge is drawn from its source to its target, so the dash flow and the
@@ -197,16 +198,16 @@ const scenarios: Scenario[] = [
 
 // ---- geometry (SVG user units) -------------------------------------------
 const W = 1000;
-const H = 560;
-const LANE = 18;
+const H = 322;
+const LANE = 15;
 
 const nodes: Record<NodeId, { x: number; y: number; hw: number; hh: number }> =
   {
-    yubikey: { x: 170, y: 140, hw: 140, hh: 64 },
-    enclave: { x: 170, y: 420, hw: 140, hh: 64 },
-    sopsy: { x: 500, y: 280, hw: 100, hh: 84 },
-    repo: { x: 830, y: 140, hw: 140, hh: 64 },
-    secrets: { x: 830, y: 420, hw: 140, hh: 64 },
+    yubikey: { x: 170, y: 66, hw: 140, hh: 46 },
+    enclave: { x: 170, y: 244, hw: 140, hh: 46 },
+    sopsy: { x: 500, y: 155, hw: 90, hh: 66 },
+    repo: { x: 830, y: 66, hw: 140, hh: 46 },
+    secrets: { x: 830, y: 244, hw: 140, hh: 46 },
   };
 
 interface Pt {
@@ -225,7 +226,7 @@ function anchor(id: NodeId, toward: NodeId, lane: number): Pt {
   }
   const dir = Math.sign(t.x - n.x);
   // sopsy fans its links out vertically so they don't all meet at one point
-  const spread = id === "sopsy" ? Math.sign(t.y - n.y) * 34 : 0;
+  const spread = id === "sopsy" ? Math.sign(t.y - n.y) * 26 : 0;
   return { x: n.x + dir * n.hw, y: n.y + spread + lane * LANE };
 }
 
@@ -248,7 +249,7 @@ function geometry(s: Step) {
   return { d, mid };
 }
 
-// The pills above the diagram. Every layout plays the same four scenarios;
+// The pills between the diagram and its explanation. Every layout plays the same four scenarios;
 // phones merge Join and Approve into one pill so three fit on a row, and that
 // pill stays selected through both.
 type Layout = "desktop" | "mobile";
@@ -287,7 +288,7 @@ const edges = scenarios.flatMap((sc) =>
   sc.steps.map((s, i) => {
     const g = geometry(s);
     const label = `${i + 1} · ${s.label}`;
-    const lw = label.length * 8.6 + 32;
+    const lw = label.length * 8.4 + 24;
     return {
       ...s,
       ...g,
@@ -298,7 +299,7 @@ const edges = scenarios.flatMap((sc) =>
       lw,
       // one caption slot, top center, above every node
       lx: W / 2 - lw / 2,
-      ly: 14,
+      ly: 4,
     };
   }),
 );
@@ -309,88 +310,16 @@ const edges = scenarios.flatMap((sc) =>
     <div class="fd__head" data-reveal>
       <p class="eyebrow">
         sopsy 2.3 · Secure Enclave · YubiKey · Keychain · macOS + Linux ·
-        Post-quantum · direnv
+        Post-quantum<span class="fd__only-desktop"> · direnv</span>
       </p>
       <h2 id="fd-title" class="fd__title">
-        Secrets live in Git. <em>Keys live in hardware.</em>
+        Dev Secrets and API keys live in Git. <em
+          >Encryption keys live in hardware.</em
+        >
       </h2>
     </div>
 
-    <div class="fd__bar">
-      <div class="fd__tabs" role="tablist" aria-label="sopsy scenarios">
-        {
-          pills.map((p, i) => (
-            <button
-              type="button"
-              role="tab"
-              id={`fd-tab-${p.id}`}
-              class={p.only ? `fd__tab fd__only-${p.only}` : "fd__tab"}
-              aria-selected={i === 0 ? "true" : "false"}
-              aria-controls="fd-panel"
-              tabindex={i === 0 ? 0 : -1}
-              data-scenarios={p.scenarios.join(" ")}
-              data-only={p.only}
-            >
-              <span class="fd__tabnum">
-                {pillNumber(p, "desktop") === pillNumber(p, "mobile") ||
-                p.only ? (
-                  pillNumber(p, p.only ?? "desktop")
-                ) : (
-                  <>
-                    <span class="fd__only-desktop">
-                      {pillNumber(p, "desktop")}
-                    </span>
-                    <span class="fd__only-mobile">
-                      {pillNumber(p, "mobile")}
-                    </span>
-                  </>
-                )}
-              </span>
-              <span class={p.short ? "fd__only-desktop" : undefined}>
-                {p.label}
-              </span>
-              {p.short && <span class="fd__only-mobile">{p.short}</span>}
-            </button>
-          ))
-        }
-      </div>
-      <!-- Pause / play: auto-moving content needs a way to stop it (WCAG 2.2.2). -->
-      <button
-        type="button"
-        class="fd__pause"
-        aria-pressed="false"
-        aria-label="Pause animation"
-        title="Pause animation"
-      >
-        <svg
-          class="fd__pause-icon"
-          viewBox="0 0 16 16"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <rect x="3.5" y="2.5" width="3" height="11" rx="1"></rect>
-          <rect x="9.5" y="2.5" width="3" height="11" rx="1"></rect>
-        </svg>
-        <svg
-          class="fd__play-icon"
-          viewBox="0 0 16 16"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            d="M4.5 2.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L5.7 1.9a.8.8 0 0 0-1.2.7Z"
-          ></path>
-        </svg>
-      </button>
-    </div>
-
-    <div
-      class="fd__stage"
-      id="fd-panel"
-      role="tabpanel"
-      aria-labelledby="fd-tab-init"
-      data-state="init"
-    >
+    <div class="fd__stage" data-state="init">
       <svg
         class="fd__svg"
         viewBox={`0 0 ${W} ${H}`}
@@ -460,78 +389,78 @@ const edges = scenarios.flatMap((sc) =>
         <!-- nodes -->
         <g class="fd__nodes">
           <g class="fd__node fd__node--hw" data-node="yubikey">
-            <rect x="30" y="76" width="280" height="128" rx="14"></rect>
-            <g class="fd__icon" transform="translate(57 108)">
+            <rect x="30" y="20" width="280" height="92" rx="12"></rect>
+            <g class="fd__icon" transform="translate(57 49)">
               <rect width="26" height="44" rx="6"></rect>
               <circle cx="13" cy="30" r="6"></circle>
               <rect x="7" y="-10" width="12" height="12" rx="2"></rect>
             </g>
-            <text x="103" y="124" class="fd__name">YubiKey</text>
-            <text x="103" y="148" class="fd__meta">Grace · PIV slot</text>
-            <text x="103" y="170" class="fd__meta">PIN + touch</text>
+            <text x="103" y="52" class="fd__name">YubiKey</text>
+            <text x="103" y="75" class="fd__meta">Grace · PIV slot</text>
+            <text x="103" y="94" class="fd__meta">PIN + touch</text>
           </g>
 
           <g class="fd__node fd__node--hw" data-node="enclave">
-            <rect x="30" y="356" width="280" height="128" rx="14"></rect>
-            <g class="fd__icon" transform="translate(51 392)">
+            <rect x="30" y="198" width="280" height="92" rx="12"></rect>
+            <g class="fd__icon" transform="translate(51 225)">
               <rect width="38" height="38" rx="8"></rect>
               <rect x="10" y="10" width="18" height="18" rx="3"></rect>
               <path
                 d="M6 -6 v6 M19 -6 v6 M32 -6 v6 M6 38 v6 M19 38 v6 M32 38 v6"
               ></path>
             </g>
-            <text x="103" y="404" class="fd__name">Secure Enclave</text>
-            <text x="103" y="428" class="fd__meta">Alan · Apple Silicon</text>
-            <text x="103" y="450" class="fd__meta">Touch ID</text>
+            <text x="103" y="230" class="fd__name">Secure Enclave</text>
+            <text x="103" y="253" class="fd__meta">Alan · Apple Silicon</text>
+            <text x="103" y="272" class="fd__meta">Touch ID</text>
           </g>
 
           <g class="fd__node fd__node--core" data-node="sopsy">
             <circle
               cx="500"
-              cy="280"
-              r="150"
+              cy="155"
+              r="110"
               fill="url(#fd-glow)"
               class="fd__aura"></circle>
-            <rect x="400" y="196" width="200" height="168" rx="20"></rect>
-            <g class="fd__icon" transform="translate(481 220)">
+            <rect x="410" y="89" width="180" height="132" rx="16"></rect>
+            <g class="fd__icon" transform="translate(485 98) scale(0.8)">
               <path d="M8 22 v-8 a11 11 0 0 1 22 0 v8"></path>
               <rect x="2" y="22" width="34" height="26" rx="5"></rect>
             </g>
             <text
               x="500"
-              y="306"
+              y="174"
               text-anchor="middle"
               class="fd__name fd__name--core">sopsy</text
             >
-            <text x="500" y="332" text-anchor="middle" class="fd__meta"
+            <text x="500" y="198" text-anchor="middle" class="fd__meta"
               >sops + age</text
             >
           </g>
 
           <g class="fd__node" data-node="repo">
-            <rect x="690" y="76" width="280" height="128" rx="14"></rect>
-            <g class="fd__icon" transform="translate(715 104)">
+            <rect x="690" y="20" width="280" height="92" rx="12"></rect>
+            <g class="fd__icon" transform="translate(715 40)">
               <circle cx="8" cy="8" r="6"></circle>
               <circle cx="8" cy="44" r="6"></circle>
               <circle cx="32" cy="22" r="6"></circle>
               <path d="M8 14 v24 M8 30 c0 -8 24 -2 24 -2"></path>
             </g>
-            <text x="765" y="124" class="fd__name">Git repo</text>
-            <text x="765" y="148" class="fd__meta">.sops.yaml</text>
-            <text x="765" y="170" class="fd__meta">.sopsy.yml · PRs</text>
+            <text x="765" y="52" class="fd__name">Git repo</text>
+            <text x="765" y="75" class="fd__meta">.sops.yaml</text>
+            <text x="765" y="94" class="fd__meta">.sopsy.yml · PRs</text>
           </g>
 
           <g class="fd__node" data-node="secrets">
-            <rect x="690" y="356" width="280" height="128" rx="14"></rect>
-            <g class="fd__icon" transform="translate(717 388)">
+            <rect x="690" y="198" width="280" height="92" rx="12"></rect>
+            <g class="fd__icon" transform="translate(717 220)">
               <path d="M0 0 h22 l10 10 v38 h-32 z"></path>
               <path d="M7 22 h18 M7 30 h18 M7 38 h12"></path>
             </g>
-            <text x="765" y="404" class="fd__name">Dev secrets</text>
-            <text x="765" y="428" class="fd__meta fd__meta--plain"
+            <text x="765" y="230" class="fd__name">Dev secrets</text>
+            <text x="765" y="253" class="fd__meta fd__meta--plain"
               >.env (local)</text
             >
-            <text x="765" y="450" class="fd__meta fd__meta--enc"
+            <text x="765" y="272" class="fd__meta fd__meta--enc"
               >.env.encrypted</text
             >
           </g>
@@ -547,8 +476,8 @@ const edges = scenarios.flatMap((sc) =>
                 data-step={e.step}
                 transform={`translate(${e.lx} ${e.ly})`}
               >
-                <rect width={e.lw} height="34" rx="17" />
-                <text x={e.lw / 2} y="23" text-anchor="middle">
+                <rect width={e.lw} height="28" rx="14" />
+                <text x={e.lw / 2} y="19" text-anchor="middle">
                   {e.text}
                 </text>
               </g>
@@ -558,7 +487,7 @@ const edges = scenarios.flatMap((sc) =>
 
         <text
           x="170"
-          y="526"
+          y="312"
           text-anchor="middle"
           class="fd__note"
           data-note="encrypt"
@@ -567,15 +496,88 @@ const edges = scenarios.flatMap((sc) =>
         </text>
       </svg>
 
-      <div class="fd__side">
+      <div class="fd__bar">
+        <div class="fd__tabs" role="tablist" aria-label="sopsy scenarios">
+          {
+            pills.map((p, i) => (
+              <button
+                type="button"
+                role="tab"
+                id={`fd-tab-${p.id}`}
+                class={p.only ? `fd__tab fd__only-${p.only}` : "fd__tab"}
+                aria-selected={i === 0 ? "true" : "false"}
+                aria-controls="fd-panel"
+                tabindex={i === 0 ? 0 : -1}
+                data-scenarios={p.scenarios.join(" ")}
+                data-only={p.only}
+              >
+                <span class="fd__tabnum">
+                  {pillNumber(p, "desktop") === pillNumber(p, "mobile") ||
+                  p.only ? (
+                    pillNumber(p, p.only ?? "desktop")
+                  ) : (
+                    <>
+                      <span class="fd__only-desktop">
+                        {pillNumber(p, "desktop")}
+                      </span>
+                      <span class="fd__only-mobile">
+                        {pillNumber(p, "mobile")}
+                      </span>
+                    </>
+                  )}
+                </span>
+                <span class={p.short ? "fd__only-desktop" : undefined}>
+                  {p.label}
+                </span>
+                {p.short && <span class="fd__only-mobile">{p.short}</span>}
+              </button>
+            ))
+          }
+        </div>
+        <!-- Pause / play: auto-moving content needs a way to stop it (WCAG 2.2.2). -->
+        <button
+          type="button"
+          class="fd__pause"
+          aria-pressed="false"
+          aria-label="Pause animation"
+          title="Pause animation"
+        >
+          <svg
+            class="fd__pause-icon"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <rect x="3.5" y="2.5" width="3" height="11" rx="1"></rect>
+            <rect x="9.5" y="2.5" width="3" height="11" rx="1"></rect>
+          </svg>
+          <svg
+            class="fd__play-icon"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              d="M4.5 2.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L5.7 1.9a.8.8 0 0 0-1.2.7Z"
+            ></path>
+          </svg>
+        </button>
+      </div>
+
+      <div
+        class="fd__side"
+        id="fd-panel"
+        role="tabpanel"
+        aria-labelledby="fd-tab-init"
+      >
         {
           scenarios.map((sc, si) => (
             <div class="fd__script" data-scenario={sc.id} hidden={si !== 0}>
               <h3 class="fd__stitle">{sc.title}</h3>
               <div class="fd__cmds">
                 {sc.commands.map((c) => (
-                  <code>
-                    <span class="sigil">$</span> {c}
+                  <code class="command-container">
+                    <span class="sigil">$</span> <Command command={c} />
                   </code>
                 ))}
               </div>
@@ -681,7 +683,9 @@ const edges = scenarios.flatMap((sc) =>
 
       function markPill(focus = false) {
         const pill = pillOf(state);
-        stage.setAttribute("aria-labelledby", pill.id);
+        stage
+          .querySelector(".fd__side")!
+          .setAttribute("aria-labelledby", pill.id);
         tabs.forEach((t) => {
           const on = t === pill;
           t.setAttribute("aria-selected", String(on));
@@ -802,12 +806,12 @@ const edges = scenarios.flatMap((sc) =>
   .fd {
     /* top floor 3.5rem: the page pulls its first section up 40px, and a
        phone still needs ~16px between the nav and the diagram */
-    padding-block: clamp(3.5rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem);
+    padding-block: 3.5rem clamp(1rem, 3vw, 2rem);
   }
   .fd__title {
-    font-size: var(--step-3);
-    margin-top: 0.8rem;
-    max-width: 22ch;
+    /* one line on a laptop, so the explanation below stays on screen */
+    font-size: clamp(1.6rem, 0.6rem + 1.9vw, 2.15rem);
+    margin-block: 0.4rem 1rem;
   }
   .fd__title em {
     font-style: normal;
@@ -819,20 +823,19 @@ const edges = scenarios.flatMap((sc) =>
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    margin-block: 1.8rem 1.2rem;
   }
   .fd__tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    gap: 0.4rem;
   }
   .fd__pause {
     margin-left: auto;
     flex-shrink: 0;
     display: inline-grid;
     place-items: center;
-    width: 2.6rem;
-    height: 2.6rem;
+    width: 2rem;
+    height: 2rem;
     border-radius: 50%;
     color: var(--bone-dim);
     background: var(--ink-2);
@@ -851,8 +854,8 @@ const edges = scenarios.flatMap((sc) =>
     outline-offset: 3px;
   }
   .fd__pause svg {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
   }
   .fd__pause[hidden],
   .fd__pause[aria-pressed="false"] .fd__play-icon,
@@ -865,13 +868,13 @@ const edges = scenarios.flatMap((sc) =>
   .fd__tab {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    font: 600 var(--step-0) / 1 var(--font-display);
+    gap: 0.45rem;
+    font: 600 0.85rem / 1 var(--font-display);
     color: var(--bone-dim);
     background: var(--ink-2);
     border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 0.7rem 1.2rem 0.7rem 0.7rem;
+    padding: 0.3rem 0.8rem 0.3rem 0.3rem;
     cursor: pointer;
     transition:
       color 0.2s,
@@ -894,10 +897,10 @@ const edges = scenarios.flatMap((sc) =>
   .fd__tabnum {
     display: grid;
     place-items: center;
-    width: 1.7rem;
-    height: 1.7rem;
+    width: 1.35rem;
+    height: 1.35rem;
     border-radius: 50%;
-    font: 700 0.8rem/1 var(--font-mono);
+    font: 700 0.7rem/1 var(--font-mono);
     background: var(--ink-4);
     color: var(--bone-2);
   }
@@ -914,25 +917,23 @@ const edges = scenarios.flatMap((sc) =>
   /* Phones: short labels, smaller numbers and tighter pills, so all three
      tabs fit on one row. */
   @media (max-width: 760px) {
-    .fd__tabs {
-      gap: 0.4rem;
+    .fd__tabs,
+    .fd__bar {
+      gap: 0.25rem;
     }
     .fd__tab {
-      gap: 0.35rem;
-      padding: 0.4rem 0.65rem 0.4rem 0.4rem;
-      font-size: 0.82rem;
-    }
-    .fd__bar {
-      gap: 0.4rem;
+      gap: 0.3rem;
+      padding: 0.4rem 0.5rem 0.4rem 0.35rem;
+      font-size: 0.72rem;
     }
     .fd__pause {
-      width: 2.1rem;
-      height: 2.1rem;
+      width: 1.8rem;
+      height: 1.8rem;
     }
     .fd__tabnum {
-      width: 1.2rem;
-      height: 1.2rem;
-      font-size: 0.64rem;
+      width: 1.05rem;
+      height: 1.05rem;
+      font-size: 0.6rem;
     }
     .fd__only-desktop {
       display: none !important;
@@ -943,19 +944,19 @@ const edges = scenarios.flatMap((sc) =>
   .fd__stage {
     display: grid;
     grid-template-columns: 1fr;
-    gap: clamp(1rem, 2.5vw, 2rem);
+    gap: 0.8rem;
     align-items: start;
     background: color-mix(in srgb, var(--ink-1) 80%, transparent);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    padding: clamp(0.8rem, 2vw, 1.6rem);
+    padding: clamp(0.8rem, 1.5vw, 1.1rem);
   }
   .fd__script {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: 0.4rem 2rem;
     border-top: 1px solid var(--line-soft);
-    padding-top: 1.2rem;
+    padding-top: 0.8rem;
   }
   .fd__script[hidden] {
     display: none;
@@ -983,6 +984,8 @@ const edges = scenarios.flatMap((sc) =>
   .fd__svg {
     width: 100%;
     height: auto;
+    /* Leave room under the diagram for the pills and the explanation. */
+    max-height: max(12.5rem, 100svh - 29rem);
     display: block;
     overflow: visible;
   }
@@ -1024,16 +1027,31 @@ const edges = scenarios.flatMap((sc) =>
     stroke: var(--rust);
   }
   .fd__name {
-    font: 700 24px var(--font-display);
+    font: 700 22px var(--font-display);
     fill: var(--bone);
     letter-spacing: -0.01em;
   }
   .fd__name--core {
-    font-size: 34px;
+    font-size: 28px;
   }
   .fd__meta {
-    font: 500 15px var(--font-mono);
+    font: 500 14px var(--font-mono);
     fill: var(--bone-dim);
+  }
+  /* The drawing shrinks to a third on a phone: keep the names, drop the rest. */
+  @media (max-width: 760px) {
+    .fd__stage {
+      padding-inline: 0.6rem;
+    }
+    .fd__node:not(.fd__node--core) .fd__name {
+      font-size: 26px;
+      transform: translateY(24px);
+    }
+    /* the step list says what the caption does */
+    .fd__meta,
+    .fd__labels {
+      display: none;
+    }
   }
   .fd__meta--plain {
     fill: var(--rose);
@@ -1143,7 +1161,7 @@ const edges = scenarios.flatMap((sc) =>
     stroke-width: 1.2;
   }
   .fd__label text {
-    font: 600 15px var(--font-mono);
+    font: 600 14px var(--font-mono);
     fill: var(--bone);
   }
   .fd__label.is-active {
@@ -1152,14 +1170,14 @@ const edges = scenarios.flatMap((sc) =>
 
   /* ----- side script ----- */
   .fd__stitle {
-    font-size: var(--step-1);
+    font-size: 1.1rem;
     line-height: 1.2;
-    margin-bottom: 0.8rem;
+    margin-bottom: 0.5rem;
   }
   .fd__cmds {
     display: grid;
     gap: 0.4rem;
-    margin-bottom: 1.1rem;
+    margin-bottom: 0.6rem;
   }
   .fd__cmds code {
     font: 500 var(--step--1) var(--font-mono);
@@ -1167,9 +1185,10 @@ const edges = scenarios.flatMap((sc) =>
     background: var(--ink-3);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 0.45rem 0.7rem;
-    overflow-x: auto;
-    white-space: nowrap;
+    /* Hang wrapped lines under the command, not under its `$`. */
+    padding: 0.45rem 0.7rem 0.45rem calc(0.7rem + 2ch);
+    text-indent: -2ch;
+    white-space: pre-wrap;
   }
   .fd__cmds .sigil {
     color: var(--rust);
@@ -1178,12 +1197,12 @@ const edges = scenarios.flatMap((sc) =>
     list-style: none;
     counter-reset: fd;
     display: grid;
-    gap: 0.35rem;
+    gap: 0.1rem;
   }
   .fd__step {
     counter-increment: fd;
     position: relative;
-    padding: 0.5rem 0.6rem 0.5rem 2.4rem;
+    padding: 0.3rem 0.6rem 0.3rem 2.3rem;
     border-radius: var(--radius);
     font-size: var(--step--1);
     line-height: 1.45;
@@ -1198,7 +1217,7 @@ const edges = scenarios.flatMap((sc) =>
     content: counter(fd);
     position: absolute;
     left: 0.6rem;
-    top: 0.5rem;
+    top: 0.3rem;
     width: 1.3rem;
     height: 1.3rem;
     display: grid;
@@ -1231,7 +1250,7 @@ const edges = scenarios.flatMap((sc) =>
     color: var(--ink);
   }
   .fd__snote {
-    margin-top: 0.9rem;
+    margin-top: 0.4rem;
     font: 500 var(--step--1) var(--font-mono);
     color: var(--amber);
   }

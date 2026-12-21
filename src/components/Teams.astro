@@ -1,4 +1,6 @@
 ---
+import Command from "./Command.astro";
+import CommandBox from "./CommandBox.astro";
 import { team, dennisPolicy, cachingTips } from "../data/teams";
 ---
 
@@ -25,13 +27,7 @@ import { team, dennisPolicy, cachingTips } from "../data/teams";
               <span class="team__store">{m.store}</span>
             </div>
             <p class="team__role">{m.role}</p>
-            <div class="copyfield">
-              <span class="sigil">$</span>
-              <span>{m.cmd}</span>
-              <button data-copy={m.cmd} aria-label={`Copy: ${m.cmd}`}>
-                copy
-              </button>
-            </div>
+            <CommandBox command={m.cmd} />
             <ul class="team__notes">
               {m.notes.map((n) => (
                 <li>
@@ -93,7 +89,9 @@ import { team, dennisPolicy, cachingTips } from "../data/teams";
               <p>
                 <Fragment set:html={t.p} />
               </p>
-              <code class="team__tipcmd">{t.cmd}</code>
+              <code class="team__tipcmd command-container">
+                <Command command={t.cmd} />
+              </code>
             </article>
           ))
         }

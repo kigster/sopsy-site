@@ -94,3 +94,22 @@ describe("flow diagram", () => {
     expect(fd).toContain(".fd__stage[data-paused] .fd__flow");
   });
 });
+
+describe("flow diagram", () => {
+  it("puts the scenario pills between the picture and the explanation", async () => {
+    const fd = await read("src/components/FlowDiagram.astro");
+    const svg = fd.indexOf('class="fd__svg"');
+    const pills = fd.indexOf('class="fd__tabs"');
+    const text = fd.indexOf('class="fd__side"');
+    expect(svg).toBeGreaterThan(0);
+    expect(pills).toBeGreaterThan(svg);
+    expect(text).toBeGreaterThan(pills);
+  });
+
+  it("ties every pill to the explanation panel", async () => {
+    const fd = await read("src/components/FlowDiagram.astro");
+    expect(fd).toMatch(/role="tab"[^>]*aria-controls="fd-panel"/s);
+    expect(fd).toMatch(/class="fd__side"\s+id="fd-panel"\s+role="tabpanel"/);
+    expect(fd).toMatch(/"\.fd__side"\)!\s*\.setAttribute\("aria-labelledby"/);
+  });
+});

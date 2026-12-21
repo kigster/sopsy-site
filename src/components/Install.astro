@@ -1,4 +1,5 @@
 ---
+import CommandBox from "./CommandBox.astro";
 import { SOPSY_VERSION } from "../constants";
 
 // Two install paths plus the optional tap-trust step, lifted from
@@ -52,13 +53,7 @@ const methods = [
               </span>
             </div>
             {m.cmds.map((cmd) => (
-              <div class="copyfield">
-                <span class="sigil">$</span>
-                <span>{cmd}</span>
-                <button data-copy={cmd} aria-label={`Copy: ${cmd}`}>
-                  copy
-                </button>
-              </div>
+              <CommandBox command={cmd} />
             ))}
             <p class="install__body">
               <Fragment set:html={m.body} />
