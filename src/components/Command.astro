@@ -1,7 +1,7 @@
 ---
 // A command that breaks only when its container is too narrow for one line.
 // The nearest `.command-container` is the one measured; see fitRules.
-import { oneLineCommand } from "../command";
+import { oneLineCommand, withBreak } from "../command";
 
 interface Props {
   command: string;
@@ -9,7 +9,8 @@ interface Props {
   extra?: number;
 }
 
-const { command, extra = 0 } = Astro.props;
+const { extra = 0 } = Astro.props;
+const command = withBreak(Astro.props.command);
 const breaks = command.includes("\n");
 const fit = breaks && `fit-${oneLineCommand(command).length + extra}`;
 // Splits into words, spaces and `\` breaks. Each word is its own box, so a very

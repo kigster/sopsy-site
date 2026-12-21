@@ -2,7 +2,12 @@
 // its text is written. Run `bun run build` first; CI and `just test` do.
 import { describe, it, expect, beforeAll } from "bun:test";
 import { existsSync } from "node:fs";
-import { FIT_RANGE, MAX_COMMAND_LINE, oneLineCommand } from "../src/command";
+import {
+  fitRules,
+  FIT_RANGE,
+  MAX_COMMAND_LINE,
+  oneLineCommand,
+} from "../src/command";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
 
@@ -118,6 +123,16 @@ describe("commands on the built pages", () => {
       expect(fit).toBeGreaterThanOrEqual(FIT_RANGE.min);
       expect(fit).toBeLessThanOrEqual(FIT_RANGE.max);
     }
+  });
+
+  it("ship the rules and hide the breaks until a rule shows them", async () => {
+    const page = await Bun.file(dist + "new/index.html").text();
+    expect(page).toContain(fitRules());
+    let css = "";
+    for await (const file of new Bun.Glob("_astro/*.css").scan(dist))
+      css += await Bun.file(dist + file).text();
+    expect(css).toMatch(/\.command__break\s*\{\s*display:\s*none/);
+    expect(css).toMatch(/\.command-container\s*\{[^}]*inline-size/);
   });
 
   it("copy as the shown command on one line", () => {

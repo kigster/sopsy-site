@@ -18,7 +18,20 @@ export function oneLineCommand(command: string): string {
 }
 
 /** One-line lengths, in characters, that fitRules covers. */
-export const FIT_RANGE = { min: MAX_COMMAND_LINE + 1, max: 80 };
+export const FIT_RANGE = { min: 31, max: 80 };
+
+/**
+ * Gives a command that has no break one a phone may need: before its first
+ * option, or else before its last word. Shorter commands fit a phone as is.
+ */
+export function withBreak(command: string): string {
+  if (command.includes("\n") || command.length < FIT_RANGE.min) return command;
+  const [, head, tail] =
+    /^(.+?) (-.*)$/.exec(command) ??
+    /^(.+?) ("[^"]*"|[^\s"]+)$/.exec(command) ??
+    [];
+  return head ? wrapCommand(head, tail!) : command;
+}
 
 /**
  * CSS that shows a command on one line when its container has room, and with

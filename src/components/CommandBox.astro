@@ -2,7 +2,7 @@
 // One example command with a copy button. The box shows the command as wrapped
 // by wrapCommand when it needs to be; the button copies it on one line.
 import Command from "./Command.astro";
-import { oneLineCommand } from "../command";
+import { oneLineCommand, withBreak } from "../command";
 
 interface Props {
   command: string;
@@ -11,7 +11,7 @@ interface Props {
 
 const { command, style } = Astro.props;
 const oneLine = oneLineCommand(command);
-const breaks = command.includes("\n");
+const breaks = withBreak(command).includes("\n");
 ---
 
 <div class:list={["copyfield", { "copyfield--breaks": breaks }]} style={style}>
