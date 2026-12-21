@@ -28,6 +28,69 @@ interface Scenario {
   steps: Step[];
 }
 
+// Onboarding is two actions by two people: Alan joins, then Grace approves.
+const joinSteps: Step[] = [
+  {
+    from: "sopsy",
+    to: "enclave",
+    kind: "key",
+    lane: -1,
+    label: "mint key in the Secure Enclave",
+    text: "On Alan's Mac, sopsy join creates a key inside the Secure Enclave, unlocked by Touch ID.",
+  },
+  {
+    from: "enclave",
+    to: "sopsy",
+    kind: "key",
+    lane: 1,
+    label: "age1se1… public key",
+    text: "Alan's public recipient comes back. His private key stays in the chip.",
+  },
+  {
+    from: "sopsy",
+    to: "repo",
+    kind: "git",
+    lane: -1,
+    label: "pending request → pull request",
+    text: "His key lands in .sopsy.yml as pending, on a branch, and he opens a pull request. He has no access yet.",
+  },
+];
+
+const approveSteps: Step[] = [
+  {
+    from: "repo",
+    to: "sopsy",
+    kind: "git",
+    lane: 1,
+    label: "Grace checks out the branch",
+    text: "Grace, already a member, checks out the branch and runs sopsy approve.",
+  },
+  {
+    from: "yubikey",
+    to: "sopsy",
+    kind: "key",
+    lane: 0,
+    label: "PIN + touch unwraps the data key",
+    text: "Her YubiKey unwraps the file's data key after a PIN and a touch. No plaintext is written to disk.",
+  },
+  {
+    from: "sopsy",
+    to: "secrets",
+    kind: "data",
+    lane: 0,
+    label: "re-wrap for Alan (sops updatekeys)",
+    text: "sops re-wraps the data key for every member, now including Alan.",
+  },
+  {
+    from: "sopsy",
+    to: "repo",
+    kind: "git",
+    lane: 0,
+    label: "push · merge",
+    text: "Grace pushes the approval. Once the pull request merges, Alan can decrypt with Touch ID.",
+  },
+];
+
 const scenarios: Scenario[] = [
   {
     id: "init",
@@ -73,68 +136,19 @@ const scenarios: Scenario[] = [
   },
   {
     id: "join",
-    tab: "Join & approve",
-    title: "Alan joins with his Mac, Grace approves",
-    commands: ['sopsy join "Alan Turing"', 'sopsy approve "Alan Turing"'],
-    idle: [],
-    steps: [
-      {
-        from: "sopsy",
-        to: "enclave",
-        kind: "key",
-        lane: -1,
-        label: "mint key in the Secure Enclave",
-        text: "On Alan's Mac, sopsy join creates a key inside the Secure Enclave, unlocked by Touch ID.",
-      },
-      {
-        from: "enclave",
-        to: "sopsy",
-        kind: "key",
-        lane: 1,
-        label: "age1se1… public key",
-        text: "Alan's public recipient comes back. His private key stays in the chip.",
-      },
-      {
-        from: "sopsy",
-        to: "repo",
-        kind: "git",
-        lane: -1,
-        label: "pending request → pull request",
-        text: "His key lands in .sopsy.yml as pending, on a branch, and he opens a pull request. He has no access yet.",
-      },
-      {
-        from: "repo",
-        to: "sopsy",
-        kind: "git",
-        lane: 1,
-        label: "Grace checks out the branch",
-        text: "Grace, already a member, checks out the branch and runs sopsy approve.",
-      },
-      {
-        from: "yubikey",
-        to: "sopsy",
-        kind: "key",
-        lane: 0,
-        label: "PIN + touch unwraps the data key",
-        text: "Her YubiKey unwraps the file's data key after a PIN and a touch. No plaintext is written to disk.",
-      },
-      {
-        from: "sopsy",
-        to: "secrets",
-        kind: "data",
-        lane: 0,
-        label: "re-wrap for Alan (sops updatekeys)",
-        text: "sops re-wraps the data key for every member, now including Alan.",
-      },
-      {
-        from: "sopsy",
-        to: "repo",
-        kind: "git",
-        lane: 0,
-        label: "push · merge",
-        text: "Grace pushes the approval. Once the pull request merges, Alan can decrypt with Touch ID.",
-      },
-    ],
+    tab: "Join",
+    title: "Alan joins with his Mac",
+    commands: ['sopsy join "Alan Turing"'],
+    idle: ["yubikey"],
+    steps: joinSteps,
+  },
+  {
+    id: "approve",
+    tab: "Approve",
+    title: "Grace approves Alan",
+    commands: ['sopsy approve "Alan Turing"'],
+    idle: ["enclave"],
+    steps: approveSteps,
   },
   {
     id: "encrypt",
@@ -234,6 +248,41 @@ function geometry(s: Step) {
   return { d, mid };
 }
 
+// The pills above the diagram. Every layout plays the same four scenarios;
+// phones merge Join and Approve into one pill so three fit on a row, and that
+// pill stays selected through both.
+type Layout = "desktop" | "mobile";
+interface Pill {
+  id: string;
+  label: string;
+  short?: string;
+  scenarios: string[];
+  only?: Layout;
+}
+const MERGED = ["join", "approve"];
+const pills: Pill[] = scenarios.flatMap((sc): Pill[] => {
+  const own: Pill = {
+    id: sc.id,
+    label: sc.tab,
+    short: sc.tabShort,
+    scenarios: [sc.id],
+    only: MERGED.includes(sc.id) ? "desktop" : undefined,
+  };
+  if (sc.id !== MERGED[MERGED.length - 1]) return [own];
+  const merged: Pill = {
+    id: MERGED.join("-"),
+    label: "Join & approve",
+    scenarios: MERGED,
+    only: "mobile",
+  };
+  return [own, merged];
+});
+// Each layout numbers its own pills from 1.
+const pillNumber = (p: Pill, layout: Layout) =>
+  pills
+    .filter((q) => q.only !== (layout === "desktop" ? "mobile" : "desktop"))
+    .indexOf(p) + 1;
+
 const edges = scenarios.flatMap((sc) =>
   sc.steps.map((s, i) => {
     const g = geometry(s);
@@ -270,22 +319,37 @@ const edges = scenarios.flatMap((sc) =>
     <div class="fd__bar">
       <div class="fd__tabs" role="tablist" aria-label="sopsy scenarios">
         {
-          scenarios.map((sc, i) => (
+          pills.map((p, i) => (
             <button
               type="button"
               role="tab"
-              id={`fd-tab-${sc.id}`}
-              class="fd__tab"
+              id={`fd-tab-${p.id}`}
+              class={p.only ? `fd__tab fd__only-${p.only}` : "fd__tab"}
               aria-selected={i === 0 ? "true" : "false"}
               aria-controls="fd-panel"
               tabindex={i === 0 ? 0 : -1}
-              data-scenario={sc.id}
+              data-scenarios={p.scenarios.join(" ")}
+              data-only={p.only}
             >
-              <span class="fd__tabnum">{i + 1}</span>
-              <span class={sc.tabShort ? "fd__tablong" : undefined}>
-                {sc.tab}
+              <span class="fd__tabnum">
+                {pillNumber(p, "desktop") === pillNumber(p, "mobile") ||
+                p.only ? (
+                  pillNumber(p, p.only ?? "desktop")
+                ) : (
+                  <>
+                    <span class="fd__only-desktop">
+                      {pillNumber(p, "desktop")}
+                    </span>
+                    <span class="fd__only-mobile">
+                      {pillNumber(p, "mobile")}
+                    </span>
+                  </>
+                )}
               </span>
-              {sc.tabShort && <span class="fd__tabshort">{sc.tabShort}</span>}
+              <span class={p.short ? "fd__only-desktop" : undefined}>
+                {p.label}
+              </span>
+              {p.short && <span class="fd__only-mobile">{p.short}</span>}
             </button>
           ))
         }
@@ -547,12 +611,24 @@ const edges = scenarios.flatMap((sc) =>
     if (stageEl && tabs.length && !stageEl.dataset.running) {
       stageEl.dataset.running = "1";
       const stage: HTMLElement = stageEl;
-      const order = tabs.map((t) => t.dataset.scenario!);
+      // Scenario order is the same on every layout; only the pills differ.
+      const order = [...stage.querySelectorAll<HTMLElement>(".fd__script")].map(
+        (s) => s.dataset.scenario!,
+      );
+      const phone = matchMedia("(max-width: 760px)");
+      const scenariosOf = (t: HTMLElement) => t.dataset.scenarios!.split(" ");
+      const shown = () =>
+        tabs.filter(
+          (t) => t.dataset.only !== (phone.matches ? "desktop" : "mobile"),
+        );
+      const pillOf = (s: string) =>
+        shown().find((t) => scenariosOf(t).includes(s))!;
       let state = order[0];
       let step = -1;
       let timer: number | undefined;
       let visible = false;
-      let pinned = false; // the visitor picked a tab: loop it, stop touring
+      // the visitor picked a pill: loop its scenarios instead of touring
+      let pinned: string[] | null = null;
       let paused = false; // the visitor pressed pause: hold everything still
 
       const edgesOf = (s: string) => [
@@ -603,17 +679,22 @@ const edges = scenarios.flatMap((sc) =>
           );
       }
 
-      function select(next: string, focus = false) {
-        state = next;
-        step = -1;
-        stage.dataset.state = next;
-        stage.setAttribute("aria-labelledby", `fd-tab-${next}`);
+      function markPill(focus = false) {
+        const pill = pillOf(state);
+        stage.setAttribute("aria-labelledby", pill.id);
         tabs.forEach((t) => {
-          const on = t.dataset.scenario === next;
+          const on = t === pill;
           t.setAttribute("aria-selected", String(on));
           t.tabIndex = on ? 0 : -1;
           if (on && focus) t.focus();
         });
+      }
+
+      function select(next: string, focus = false) {
+        state = next;
+        step = -1;
+        stage.dataset.state = next;
+        markPill(focus);
         stage
           .querySelectorAll<HTMLElement>(".fd__script")
           .forEach((s) => (s.hidden = s.dataset.scenario !== next));
@@ -632,9 +713,9 @@ const edges = scenarios.flatMap((sc) =>
           schedule(step === total - 1 ? HOLD_MS : STEP_MS);
           return;
         }
-        // the scenario finished: tour to the next tab, or replay a pinned one
-        if (!pinned) select(order[(order.indexOf(state) + 1) % order.length]);
-        else select(state);
+        // the scenario finished: tour on, or loop the pinned pill's scenarios
+        const seq = pinned ?? order;
+        select(seq[(seq.indexOf(state) + 1) % seq.length]);
       }
 
       function schedule(ms: number) {
@@ -643,19 +724,29 @@ const edges = scenarios.flatMap((sc) =>
         timer = window.setTimeout(tick, ms);
       }
 
-      tabs.forEach((t, i) => {
+      tabs.forEach((t) => {
         t.addEventListener("click", () => {
-          pinned = true;
-          select(t.dataset.scenario!);
+          pinned = scenariosOf(t);
+          select(pinned[0]);
         });
         t.addEventListener("keydown", (e) => {
           const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
           if (!d) return;
           e.preventDefault();
-          pinned = true;
-          select(order[(i + d + order.length) % order.length], true);
+          const row = shown();
+          const next = row[(row.indexOf(t) + d + row.length) % row.length];
+          pinned = scenariosOf(next);
+          select(pinned[0], true);
         });
       });
+
+      // Crossing the breakpoint swaps pills: select the one now showing the
+      // current scenario, and keep a pinned loop to what that pill covers.
+      const onLayout = () => {
+        if (pinned) pinned = scenariosOf(pillOf(state));
+        markPill();
+      };
+      phone.addEventListener("change", onLayout);
 
       // Pause freezes the step timer, the SVG packet motion and the CSS dash
       // flow; play picks up from the same step. Hidden under reduced motion,
@@ -697,6 +788,7 @@ const edges = scenarios.flatMap((sc) =>
           clearTimeout(timer);
           io.disconnect();
           document.removeEventListener("visibilitychange", onVisibility);
+          phone.removeEventListener("change", onLayout);
         },
         { once: true },
       );
@@ -813,8 +905,11 @@ const edges = scenarios.flatMap((sc) =>
     background: var(--rust);
     color: var(--ink);
   }
-  .fd__tabshort {
-    display: none;
+  /* Pills, labels and numbers for one layout only. */
+  @media (min-width: 761px) {
+    .fd__only-mobile {
+      display: none !important;
+    }
   }
   /* Phones: short labels, smaller numbers and tighter pills, so all three
      tabs fit on one row. */
@@ -823,19 +918,24 @@ const edges = scenarios.flatMap((sc) =>
       gap: 0.4rem;
     }
     .fd__tab {
+      gap: 0.35rem;
+      padding: 0.4rem 0.65rem 0.4rem 0.4rem;
+      font-size: 0.82rem;
+    }
+    .fd__bar {
       gap: 0.4rem;
-      padding: 0.45rem 0.8rem 0.45rem 0.45rem;
+    }
+    .fd__pause {
+      width: 2.1rem;
+      height: 2.1rem;
     }
     .fd__tabnum {
-      width: 1.3rem;
-      height: 1.3rem;
-      font-size: 0.68rem;
+      width: 1.2rem;
+      height: 1.2rem;
+      font-size: 0.64rem;
     }
-    .fd__tablong {
-      display: none;
-    }
-    .fd__tabshort {
-      display: inline;
+    .fd__only-desktop {
+      display: none !important;
     }
   }
 
@@ -948,6 +1048,8 @@ const edges = scenarios.flatMap((sc) =>
     transition: opacity 0.4s;
   }
   .fd__stage[data-state="init"] [data-node="enclave"],
+  .fd__stage[data-state="join"] [data-node="yubikey"],
+  .fd__stage[data-state="approve"] [data-node="enclave"],
   .fd__stage[data-state="encrypt"] [data-node="yubikey"],
   .fd__stage[data-state="encrypt"] [data-node="enclave"] {
     opacity: 0.32;
@@ -979,6 +1081,7 @@ const edges = scenarios.flatMap((sc) =>
   }
   .fd__stage[data-state="init"] .fd__edge[data-scenario="init"],
   .fd__stage[data-state="join"] .fd__edge[data-scenario="join"],
+  .fd__stage[data-state="approve"] .fd__edge[data-scenario="approve"],
   .fd__stage[data-state="encrypt"] .fd__edge[data-scenario="encrypt"] {
     opacity: 1;
   }
