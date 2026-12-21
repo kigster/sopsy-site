@@ -105,4 +105,11 @@ describe("flow diagram", () => {
     expect(pills).toBeGreaterThan(svg);
     expect(text).toBeGreaterThan(pills);
   });
+
+  it("ties every pill to the explanation panel", async () => {
+    const fd = await read("src/components/FlowDiagram.astro");
+    expect(fd).toMatch(/role="tab"[^>]*aria-controls="fd-panel"/s);
+    expect(fd).toMatch(/class="fd__side"\s+id="fd-panel"\s+role="tabpanel"/);
+    expect(fd).toMatch(/"\.fd__side"\)!\s*\.setAttribute\("aria-labelledby"/);
+  });
 });

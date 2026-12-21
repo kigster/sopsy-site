@@ -985,7 +985,7 @@ const edges = scenarios.flatMap((sc) =>
     width: 100%;
     height: auto;
     /* Leave room under the diagram for the pills and the explanation. */
-    max-height: max(15rem, 100svh - 29rem);
+    max-height: max(12.5rem, 100svh - 29rem);
     display: block;
     overflow: visible;
   }
@@ -1047,7 +1047,9 @@ const edges = scenarios.flatMap((sc) =>
       font-size: 26px;
       transform: translateY(24px);
     }
-    .fd__node:not(.fd__node--core) .fd__meta {
+    /* the step list says what the caption does */
+    .fd__meta,
+    .fd__labels {
       display: none;
     }
   }
