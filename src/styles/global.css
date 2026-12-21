@@ -621,11 +621,6 @@ samp {
   width: 100%;
   font-size: 0.78rem;
 }
-@media (max-width: 780px) {
-  .new__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
 /* --------------------------- team scenarios ---------------------------- */
 #teams .section-lead {
@@ -790,9 +785,6 @@ samp {
 }
 
 @media (max-width: 780px) {
-  .team__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .policy__row {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.4rem;
@@ -926,11 +918,6 @@ samp {
 }
 .install__card--wide {
   grid-column: 1 / -1;
-}
-@media (max-width: 700px) {
-  .install__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .install__card {
   border: 1px solid var(--line);
@@ -1308,10 +1295,9 @@ samp {
   margin-bottom: 1.6rem;
 }
 .hero h1 {
-  font-size: calc(clamp(2.6rem, 1.2rem + 5.2vw, 5.4rem) * 0.7);
+  font-size: clamp(1.5rem, 0.59rem + 2.55vw, 2.65rem);
   letter-spacing: -0.04em;
-  line-height: 0.95;
-  max-width: 22ch;
+  line-height: 1.05;
   overflow-wrap: break-word;
 }
 .hero__cols {
@@ -1335,9 +1321,6 @@ samp {
 @media (max-width: 940px) {
   .hero__cols {
     grid-template-columns: 1fr;
-  }
-  .hero h1 {
-    max-width: 20ch;
   }
 }
 .hero h1 .swap {
@@ -2288,15 +2271,18 @@ samp {
 
 .qs__cast-title {
   font-family: var(--font-display);
-  font-size: var(--step-1);
+  font-size: var(--step-2);
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--bone);
   margin-bottom: 1.2rem;
 }
 
-/* #demo anchor lands mid-section, so clear the 64px sticky nav. */
+/* #demo anchor lands mid-section: clear the 65px sticky nav, plus 40px. */
 #demo {
-  scroll-margin-top: 88px;
+  scroll-margin-top: 105px;
+  /* fade in without the reveal slide, which would move it after the jump */
+  transform: none;
 }
 
 /* Tabs above the demo recordings (one per sopsy version). */
@@ -2415,9 +2401,15 @@ samp {
   gap: clamp(2rem, 5vw, 4rem);
   align-items: center;
 }
-@media (max-width: 900px) {
+/* Cards that hold commands stack below 1000px, so a command gets the full row
+   before it has to break. Last of these grids' rules, so it wins. */
+@media (max-width: 999px) {
+  .new__grid,
+  .team__grid,
+  .caching .guard__grid,
+  .install__grid,
   .ci__wrap {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .checklist {
