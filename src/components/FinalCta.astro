@@ -1,4 +1,5 @@
 ---
+import CommandBox from "./CommandBox.astro";
 import { routeHref } from "../routes";
 // Homebrew first (the recommended, prebuilt route), then cargo.
 const installs = ["brew install kigster/tap/sopsy", "cargo install sopsy"];
@@ -61,17 +62,7 @@ const docs = [
       encrypted — while the key that decrypts them never leaves the chip.
     </p>
     <div class="finalcta__cmds">
-      {
-        installs.map((cmd) => (
-          <div class="copyfield">
-            <span class="sigil">$</span>
-            <span>{cmd}</span>
-            <button data-copy={cmd} aria-label={`Copy: ${cmd}`}>
-              copy
-            </button>
-          </div>
-        ))
-      }
+      {installs.map((cmd) => <CommandBox command={cmd} />)}
     </div>
     <div class="finalcta__actions">
       <a class="btn btn--primary" href={repo} target="_blank" rel="noopener"

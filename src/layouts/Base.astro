@@ -312,11 +312,12 @@ const ogImageAlt =
                   location: btn.closest("[id]")?.id ?? "unknown",
                 });
                 await navigator.clipboard.writeText(cmd);
-                const prev = btn.textContent;
-                btn.textContent = "copied ✓";
+                const label = btn.getAttribute("aria-label") ?? "";
+                if (btn.classList.contains("copied")) return;
+                btn.setAttribute("aria-label", "Copied");
                 btn.classList.add("copied");
                 setTimeout(() => {
-                  btn.textContent = prev;
+                  btn.setAttribute("aria-label", label);
                   btn.classList.remove("copied");
                 }, 1600);
               } catch {

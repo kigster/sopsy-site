@@ -1,5 +1,5 @@
 ---
-import { oneLineCommand } from "../command";
+import CommandBox from "./CommandBox.astro";
 import { SOPSY_VERSION } from "../constants";
 import { whatsNew } from "../data/whatsnew";
 ---
@@ -44,16 +44,7 @@ import { whatsNew } from "../data/whatsnew";
             )}
             <div class="new__cmds">
               {n.cmds.map((cmd) => (
-                <div class="copyfield">
-                  <span class="sigil">$</span>
-                  <span>{cmd}</span>
-                  <button
-                    data-copy={oneLineCommand(cmd)}
-                    aria-label={`Copy: ${oneLineCommand(cmd)}`}
-                  >
-                    copy
-                  </button>
-                </div>
+                <CommandBox command={cmd} />
               ))}
             </div>
           </article>

@@ -621,13 +621,6 @@ samp {
   width: 100%;
   font-size: 0.78rem;
 }
-.new__cmds .copyfield > span:not(.sigil),
-.team__card .copyfield > span:not(.sigil) {
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  white-space: pre;
-}
 @media (max-width: 780px) {
   .new__grid {
     grid-template-columns: minmax(0, 1fr);
@@ -846,29 +839,63 @@ samp {
   color: var(--rust);
   user-select: none;
 }
+.copyfield__word {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .copyfield button {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  /* As tall as the first line of the command, so the icon centers on it. */
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  flex: none;
+  position: relative;
+  margin-left: auto;
+  width: 1.6em;
+  height: 1lh;
+  padding: 0;
+  font: inherit;
   color: var(--bone-dim);
-  background: var(--ink-4);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 0.35em 0.7em;
+  background: none;
+  border: 0;
   cursor: pointer;
-  transition:
-    color 0.15s,
-    border-color 0.15s,
-    background 0.15s;
+  transition: color 0.15s;
 }
-.copyfield button:hover {
-  color: var(--lime);
-  border-color: var(--lime-deep);
+/* A finger-sized target around the small icon. */
+.copyfield button::after {
+  content: "";
+  position: absolute;
+  inset: -0.7rem;
 }
+.copyfield button svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copyfield button:hover,
 .copyfield button.copied {
   color: var(--lime);
-  border-color: var(--lime);
+}
+.copyfield button .icon-copied,
+.copyfield button.copied .icon-copy {
+  display: none;
+}
+.copyfield button.copied .icon-copied {
+  display: block;
+}
+@media (max-width: 480px) {
+  .copyfield,
+  .new__cmds .copyfield,
+  .team__card .copyfield {
+    gap: 0.5rem;
+    padding-left: 0.8rem;
+    font-size: 0.72rem;
+  }
 }
 
 /* =======================================================================
@@ -922,12 +949,6 @@ samp {
 .install__card .copyfield {
   display: flex;
   width: 100%;
-}
-.install__card .copyfield > span:not(.sigil) {
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  white-space: pre;
 }
 .install__body {
   margin-top: 1.1rem;
@@ -2572,10 +2593,6 @@ samp {
 }
 .finalcta__cmds .copyfield {
   width: 100%;
-}
-/* Right-align the copy button now that the boxes share a fixed width. */
-.finalcta__cmds .copyfield button {
-  margin-left: auto;
 }
 .finalcta__actions {
   margin-top: 2rem;

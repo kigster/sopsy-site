@@ -1,5 +1,6 @@
 ---
-import { oneLineCommand, wrapCommand } from "../command";
+import CommandBox from "./CommandBox.astro";
+import { wrapCommand } from "../command";
 
 const checkCommand = wrapCommand(
   "sopsy check &&",
@@ -34,14 +35,7 @@ const invariants = [
           >no private key and no Secure Enclave</strong
         >. Drop it on a Linux runner and it just works.
       </p>
-      <div class="copyfield" style="margin-top:1.8rem">
-        <span class="sigil">$</span>
-        <span>{checkCommand}</span>
-        <button
-          data-copy={oneLineCommand(checkCommand)}
-          aria-label="Copy check command">copy</button
-        >
-      </div>
+      <CommandBox command={checkCommand} style="margin-top:1.8rem" />
       <p class="section-lead" style="margin-top:1.8rem">
         And when a job must actually <strong>decrypt</strong> — deploys, integration
         tests — <code class="mono lime">sopsy recipient ci</code> provisions a portable
@@ -51,13 +45,7 @@ const invariants = [
         can decrypt. Never reuse the break-glass key for CI — offline/few-hands and
         online/every-run are opposite threat models.
       </p>
-      <div class="copyfield" style="margin-top:1.2rem">
-        <span class="sigil">$</span>
-        <span>sopsy recipient ci</span>
-        <button data-copy="sopsy recipient ci" aria-label="Copy CI command"
-          >copy</button
-        >
-      </div>
+      <CommandBox command="sopsy recipient ci" style="margin-top:1.2rem" />
     </div>
 
     <div data-reveal>

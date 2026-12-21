@@ -1,5 +1,5 @@
 ---
-import { oneLineCommand } from "../command";
+import CommandBox from "./CommandBox.astro";
 import { team, dennisPolicy, cachingTips } from "../data/teams";
 ---
 
@@ -26,16 +26,7 @@ import { team, dennisPolicy, cachingTips } from "../data/teams";
               <span class="team__store">{m.store}</span>
             </div>
             <p class="team__role">{m.role}</p>
-            <div class="copyfield">
-              <span class="sigil">$</span>
-              <span>{m.cmd}</span>
-              <button
-                data-copy={oneLineCommand(m.cmd)}
-                aria-label={`Copy: ${oneLineCommand(m.cmd)}`}
-              >
-                copy
-              </button>
-            </div>
+            <CommandBox command={m.cmd} />
             <ul class="team__notes">
               {m.notes.map((n) => (
                 <li>
