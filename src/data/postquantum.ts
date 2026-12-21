@@ -86,7 +86,7 @@ export interface PqFlagRow {
 // `--pq` / `--no-pq` on init, join, recipient keygen, rotate, break-glass, ci.
 export const pqFlags: PqFlagRow[] = [
   {
-    flags: "neither",
+    flags: "Neither flag",
     result:
       "Post-quantum when sops reads it (3.12.0+) and age makes it (1.3.0+); classic X25519 otherwise, with a warning naming the tool to upgrade.",
   },

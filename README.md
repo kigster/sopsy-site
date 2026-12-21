@@ -31,7 +31,7 @@ bun run preview      # serve ./dist locally to verify the production build
 
 `bun run build` writes everything to **`dist/`** (gitignored). To deploy, upload the contents of `dist/` to your host, or point your host's build command at `bun run build` with a publish directory of `dist`.
 
-The canonical site URL is configured in [`astro.config.mjs`](astro.config.mjs) via `site:` (currently `https://sopsy.dev`); update it if the domain changes, as it affects generated absolute URLs.
+The canonical site URL is configured in [`astro.config.mjs`](astro.config.mjs) via `site:` (currently `https://sopsy-cli.dev`); update it if the domain changes, as it affects generated absolute URLs.
 
 ## Project structure
 

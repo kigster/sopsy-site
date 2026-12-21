@@ -13,7 +13,7 @@ const flagsFoot =
 const steps = [
   {
     h: "sopsy checks sops first.",
-    p: 'Before every command but <code class="mono lime">doctor</code>, <code class="mono lime">deps</code> and <code class="mono lime">completion</code>, sopsy runs <code class="mono lime">sops --version</code> (about 10 ms, no network). A Homebrew sops older than 3.12.0 gets an offer to run <code class="mono lime">brew upgrade sops</code>: sopsy asks at a terminal, and upgrades without asking only under <code class="mono lime">-y</code>. A pipe, direnv or CI without <code class="mono lime">-y</code> never upgrades; it warns on stderr and new keys fall back to classic.',
+    p: 'Before every command but <code class="mono lime">doctor</code>, <code class="mono lime">deps</code> and <code class="mono lime">completion</code>, sopsy runs <code class="mono lime">sops --version</code> (about 10 ms, no network). A Homebrew sops older than 3.12.0 gets an offer to run <code class="mono lime">brew upgrade sops</code>: sopsy asks at a terminal, and upgrades without asking only under <code class="mono lime">-y</code> or <code class="mono lime">SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades; it warns on stderr and new keys fall back to classic.',
   },
   {
     h: "Nothing is migrated.",
@@ -21,7 +21,7 @@ const steps = [
   },
   {
     h: "Git remembers the old wraps.",
-    p: 'Commits made before the last classic recipient left keep their classic wraps. Once every recipient is post-quantum, <code class="mono lime">sopsy rotate-data-key</code> protects what you commit next, and changing the secret values protects them from the history.',
+    p: 'Every commit made while a classic recipient was listed holds a classic wrap of the data key, and that same data key opens today\'s files until it changes. Once every recipient is post-quantum, run <code class="mono lime">sopsy rotate-data-key</code> (or <code class="mono lime">sopsy recipient rotate --new-data-key</code>) so new commits use a key no classic wrap ever held. Then change the values that matter: the old commits still hold the old ones.',
   },
   {
     h: "doctor and deps tell you where you stand.",
@@ -98,7 +98,11 @@ const steps = [
         {
           pqFlags.map((r) => (
             <div class="policy__row pq__row" role="row">
-              <code role="cell">{r.flags}</code>
+              {r.flags.startsWith("--") ? (
+                <code role="cell">{r.flags}</code>
+              ) : (
+                <span role="cell">{r.flags}</span>
+              )}
               <span role="cell" class="policy__result">
                 {r.result}
               </span>

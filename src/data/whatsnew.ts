@@ -1,7 +1,7 @@
 // "What's new in 2.3" cards: the 2.0 cards first, then the 2.3, 2.2 and 2.1
-// ones, newest first, whose tags name their version. Every command here exists, with exactly these
-// flags, in the sopsy README; tests/data.test.ts checks them against an
-// allow-list taken from that README.
+// ones, newest release first, each tagged with its version. Every command
+// shown uses a subcommand and flags from the sopsy README; tests/data.test.ts
+// checks them against allow-lists taken from it.
 import { routeHref } from "../routes";
 import { POST_QUANTUM_ID } from "./postquantum";
 
@@ -98,7 +98,7 @@ export const whatsNew: WhatsNewItem[] = [
     icon: "⚛️",
     tag: "2.3 · post-quantum",
     title: "Post-quantum keys by default",
-    body: "New <code>keychain</code>, <code>file</code>, break-glass and CI keys are hybrid ML-KEM-768 + X25519 (<code>age1pq1…</code>), against ciphertext recorded today and broken by a quantum computer later. They need sops 3.12.0 or newer; <code>--no-pq</code> makes a classic key while your team catches up. Classic and post-quantum recipients mix in one repository, and nothing is migrated. A file is only as strong as its weakest recipient: Secure Enclave and YubiKey keys stay classic, made by their own plugins.",
+    body: "New <code>keychain</code>, <code>file</code>, break-glass and CI keys are hybrid ML-KEM-768 + X25519 (<code>age1pq1…</code>) when sops 3.12.0+ and age 1.3.0+ are installed, and classic with a warning otherwise. They guard against ciphertext recorded today and broken by a quantum computer later. Every member then needs sops 3.12.0 or newer; <code>--no-pq</code> makes a classic key while your team catches up. Classic and post-quantum recipients mix in one repository, and nothing is migrated. A file is only as strong as its weakest recipient: Secure Enclave and YubiKey keys stay classic, made by their own plugins.",
     cmds: ["sopsy recipient keygen -s file --pq", "sopsy recipient ci --no-pq"],
     more: {
       href: `${routeHref("security")}#${POST_QUANTUM_ID}`,
@@ -109,7 +109,7 @@ export const whatsNew: WhatsNewItem[] = [
     icon: "⬆️",
     tag: "2.3 · upgrading",
     title: "Upgrading to 2.3",
-    body: "sopsy now checks sops before every command, in about 10 ms. When sops is older than 3.12.0 and Homebrew installed it, sopsy offers <code>brew upgrade sops</code>: it asks at a terminal, and upgrades unasked only under <code>-y</code>. A pipe, direnv or CI without <code>-y</code> never upgrades: it warns on stderr, and new keys fall back to classic. If CI pins sops, move it to 3.12.0 or newer, or make the CI key with <code>--no-pq</code>.",
+    body: "sopsy now checks sops before most commands, in about 10 ms. When sops is older than 3.12.0 and Homebrew installed it, sopsy offers <code>brew upgrade sops</code>: it asks at a terminal, and upgrades unasked only under <code>-y</code> or <code>SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades: it warns on stderr, and new keys fall back to classic. If CI pins sops, move it to 3.12.0 or newer, or make the CI key with <code>--no-pq</code>.",
     cmds: ["sopsy deps --yes", "sopsy doctor"],
   },
   {
