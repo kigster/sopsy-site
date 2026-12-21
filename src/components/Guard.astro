@@ -1,4 +1,6 @@
 ---
+import { oneLineCommand, wrapCommand } from "../command";
+
 // Layered secret-scanning: `sopsy check` in a pre-commit hook and in CI, plus
 // the content scanners you add yourself. The cards spell out how the
 // structural sopsy check differs from the content scanners.
@@ -22,6 +24,11 @@ const checks = [
     p: "The <em>baseline</em> gate. Scans against a committed <code>.secrets.baseline</code> you triage once; only <em>new</em>, un-audited findings block the commit — so noise stays low and real leaks stand out.",
   },
 ];
+
+const hookCommand = wrapCommand(
+  "printf '#!/bin/sh\\nexec sopsy check\\n'",
+  "> .git/hooks/pre-commit",
+);
 ---
 
 <section class="section" id="prevent">
@@ -40,11 +47,9 @@ const checks = [
       <div class="guard__cmds">
         <div class="copyfield">
           <span class="sigil">$</span>
-          <span
-            >printf '#!/bin/sh\nexec sopsy check\n' &gt; .git/hooks/pre-commit</span
-          >
+          <span>{hookCommand}</span>
           <button
-            data-copy={"printf '#!/bin/sh\\nexec sopsy check\\n' > .git/hooks/pre-commit"}
+            data-copy={oneLineCommand(hookCommand)}
             aria-label="Copy pre-commit hook command">copy</button
           >
         </div>

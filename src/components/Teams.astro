@@ -1,4 +1,5 @@
 ---
+import { oneLineCommand } from "../command";
 import { team, dennisPolicy, cachingTips } from "../data/teams";
 ---
 
@@ -28,7 +29,10 @@ import { team, dennisPolicy, cachingTips } from "../data/teams";
             <div class="copyfield">
               <span class="sigil">$</span>
               <span>{m.cmd}</span>
-              <button data-copy={m.cmd} aria-label={`Copy: ${m.cmd}`}>
+              <button
+                data-copy={oneLineCommand(m.cmd)}
+                aria-label={`Copy: ${oneLineCommand(m.cmd)}`}
+              >
                 copy
               </button>
             </div>

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "bun:test";
+import { MAX_COMMAND_LINE, oneLineCommand } from "../src/command";
 import { whatsNew } from "../src/data/whatsnew";
 import { team, dennisPolicy, cachingTips } from "../src/data/teams";
 
@@ -85,16 +86,25 @@ const ALLOWED_PEOPLE = new Set([
   "Dennis Ritchie",
 ]);
 
-const sopsyCommands = [
+const shownCommands = [
   ...whatsNew.flatMap((n) => n.cmds),
   ...team.map((m) => m.cmd),
   ...dennisPolicy.map((r) => r.cmd),
   ...cachingTips.map((t) => t.cmd),
-].map((c) => c.split("|").pop()!.trim()); // `op read … | sopsy set KEY`
+];
+
+const sopsyCommands = shownCommands.map(
+  (c) => oneLineCommand(c).split("|").pop()!.trim(), // `op read … | sopsy set KEY`
+);
 
 describe("sopsy commands shown in the What's new and team sections", () => {
   it("all call sopsy", () => {
     for (const cmd of sopsyCommands) expect(cmd).toStartWith("sopsy ");
+  });
+
+  it("wrap every line longer than the limit", () => {
+    for (const line of shownCommands.flatMap((c) => c.split("\n")))
+      expect(line.length).toBeLessThanOrEqual(MAX_COMMAND_LINE);
   });
 
   it("use only subcommands that exist", () => {
@@ -196,7 +206,7 @@ describe("What's new in 2.3", () => {
   });
 
   it("covers the headline 2.0 and 2.3 commands", () => {
-    const all = whatsNew.flatMap((n) => n.cmds).join("\n");
+    const all = whatsNew.flatMap((n) => n.cmds.map(oneLineCommand)).join("\n");
     for (const needle of [
       "--allow-stores",
       "sopsy run",

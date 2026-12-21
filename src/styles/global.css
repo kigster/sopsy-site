@@ -623,7 +623,7 @@ samp {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
-  white-space: nowrap;
+  white-space: pre;
 }
 @media (max-width: 780px) {
   .new__grid {
@@ -724,6 +724,7 @@ samp {
   font-family: var(--font-mono);
   font-size: 0.74rem;
   color: var(--bone);
+  white-space: pre-wrap;
   word-break: break-word;
 }
 .policy,
@@ -821,7 +822,7 @@ samp {
 /* --------------------------- copy field -------------------------------- */
 .copyfield {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.75rem;
   font-family: var(--font-mono);
   font-size: 0.86rem;
@@ -832,6 +833,11 @@ samp {
 }
 .copyfield span {
   color: var(--bone);
+}
+/* Long commands carry their own `\` line breaks (src/command.ts). */
+.copyfield > span:not(.sigil) {
+  min-width: 0;
+  white-space: pre-wrap;
 }
 .copyfield .sigil {
   color: var(--rust);

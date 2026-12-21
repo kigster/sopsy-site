@@ -1,4 +1,5 @@
 ---
+import { oneLineCommand } from "../command";
 import { SOPSY_VERSION } from "../constants";
 import { whatsNew } from "../data/whatsnew";
 ---
@@ -46,7 +47,10 @@ import { whatsNew } from "../data/whatsnew";
                 <div class="copyfield">
                   <span class="sigil">$</span>
                   <span>{cmd}</span>
-                  <button data-copy={cmd} aria-label={`Copy: ${cmd}`}>
+                  <button
+                    data-copy={oneLineCommand(cmd)}
+                    aria-label={`Copy: ${oneLineCommand(cmd)}`}
+                  >
                     copy
                   </button>
                 </div>

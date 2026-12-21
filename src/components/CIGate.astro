@@ -1,4 +1,10 @@
 ---
+import { oneLineCommand, wrapCommand } from "../command";
+
+const checkCommand = wrapCommand(
+  "sopsy check &&",
+  'echo "secrets hygiene: OK"',
+);
 const invariants = [
   "<b>.env</b> is not tracked by git",
   "<b>.env</b> is gitignored",
@@ -30,9 +36,9 @@ const invariants = [
       </p>
       <div class="copyfield" style="margin-top:1.8rem">
         <span class="sigil">$</span>
-        <span>sopsy check && echo "secrets hygiene: OK"</span>
+        <span>{checkCommand}</span>
         <button
-          data-copy={'sopsy check && echo "secrets hygiene: OK"'}
+          data-copy={oneLineCommand(checkCommand)}
           aria-label="Copy check command">copy</button
         >
       </div>
