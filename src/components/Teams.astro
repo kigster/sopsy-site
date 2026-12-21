@@ -1,4 +1,5 @@
 ---
+import Command from "./Command.astro";
 import CommandBox from "./CommandBox.astro";
 import { team, dennisPolicy, cachingTips } from "../data/teams";
 ---
@@ -88,7 +89,9 @@ import { team, dennisPolicy, cachingTips } from "../data/teams";
               <p>
                 <Fragment set:html={t.p} />
               </p>
-              <code class="team__tipcmd">{t.cmd}</code>
+              <code class="team__tipcmd command-container">
+                <Command command={t.cmd} />
+              </code>
             </article>
           ))
         }

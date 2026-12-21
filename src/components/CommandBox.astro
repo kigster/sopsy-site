@@ -1,6 +1,7 @@
 ---
 // One example command with a copy button. The box shows the command as wrapped
-// by wrapCommand; the button copies it on one line.
+// by wrapCommand when it needs to be; the button copies it on one line.
+import Command from "./Command.astro";
 import { oneLineCommand } from "../command";
 
 interface Props {
@@ -10,23 +11,13 @@ interface Props {
 
 const { command, style } = Astro.props;
 const oneLine = oneLineCommand(command);
-// Each word is its own box, so a narrow screen wraps between words and never
-// inside a flag such as `--new-data-key`.
-const parts = command.split(/(\s+)/);
+const breaks = command.includes("\n");
 ---
 
-<div class="copyfield" style={style}>
+<div class:list={["copyfield", { "copyfield--breaks": breaks }]} style={style}>
   <span class="sigil">$</span>
-  <span
-    >{
-      parts.map((part) =>
-        part.trim() ? (
-          <span class="copyfield__word">{part}</span>
-        ) : (
-          <Fragment>{part}</Fragment>
-        ),
-      )
-    }</span
+  <span class:list={[{ "command-container": breaks }]}
+    ><Command command={command} /></span
   >
   <button
     type="button"

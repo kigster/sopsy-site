@@ -16,3 +16,22 @@ export function wrapCommand(...parts: string[]): string {
 export function oneLineCommand(command: string): string {
   return command.replace(/ \\\n */g, " ");
 }
+
+/** One-line lengths, in characters, that fitRules covers. */
+export const FIT_RANGE = { min: MAX_COMMAND_LINE + 1, max: 80 };
+
+/**
+ * CSS that shows a command on one line when its container has room, and with
+ * its `\` line breaks when it does not. Commands are monospaced, so a length in
+ * characters is a width in `ch`. A container query cannot read a custom
+ * property, hence one rule per length. Command.astro sets the classes.
+ */
+export function fitRules(): string {
+  let css = "";
+  for (let length = FIT_RANGE.min; length <= FIT_RANGE.max; length++)
+    css +=
+      `@container command (width < ${length}ch){` +
+      `.fit-${length} .command__space{display:none}` +
+      `.fit-${length} .command__break{display:inline}}`;
+  return css;
+}

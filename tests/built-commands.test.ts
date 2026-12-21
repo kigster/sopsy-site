@@ -2,7 +2,7 @@
 // its text is written. Run `bun run build` first; CI and `just test` do.
 import { describe, it, expect, beforeAll } from "bun:test";
 import { existsSync } from "node:fs";
-import { MAX_COMMAND_LINE, oneLineCommand } from "../src/command";
+import { FIT_RANGE, MAX_COMMAND_LINE, oneLineCommand } from "../src/command";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
 
@@ -15,7 +15,11 @@ const ENTITIES: Record<string, string> = {
   "&amp;": "&",
 };
 const decode = (html: string) =>
-  html.replace(/&(?:lt|gt|quot|#34|#39|amp);/g, (entity) => ENTITIES[entity]!);
+  // The page holds both a space and a `\` break where a command can break, and
+  // CSS shows one of them. Read the broken form.
+  html
+    .replaceAll("  \\\n", " \\\n")
+    .replace(/&(?:lt|gt|quot|#34|#39|amp);/g, (entity) => ENTITIES[entity]!);
 
 interface Box {
   page: string;
@@ -27,6 +31,8 @@ const boxes: Box[] = [];
 const prompts: string[] = [];
 // Shell snippets: they break after `;` or `||`, so they need no backslash.
 const snippets: string[] = [];
+// [length in the fit-N class, length of the command, prompt included]
+const fits: [number, number][] = [];
 
 beforeAll(async () => {
   if (!existsSync(dist + "index.html"))
@@ -36,10 +42,13 @@ beforeAll(async () => {
     const pageBoxes: Box[] = [];
     const pagePrompts: string[] = [];
     const pageSnippets: string[] = [];
+    const pageFits: { fit: number; text: string; prompt: number }[] = [];
+    let prompt = 0;
     new HTMLRewriter()
       .on(".copyfield", {
         element() {
           pageBoxes.push({ page, shown: "", copied: "" });
+          prompt = 0;
         },
       })
       .on(".copyfield > span:not(.sigil)", {
@@ -55,9 +64,22 @@ beforeAll(async () => {
       .on(".terminal .prompt", {
         element() {
           pagePrompts.push("");
+          prompt = 2;
         },
         text(chunk) {
           pagePrompts[pagePrompts.length - 1] += chunk.text;
+        },
+      })
+      .on(".command", {
+        element(command) {
+          const fit = /fit-(\d+)/.exec(command.getAttribute("class")!);
+          if (!fit) return;
+          pageFits.push({ fit: Number(fit[1]), text: "", prompt });
+        },
+      })
+      .on("[class*=fit-]", {
+        text(chunk) {
+          pageFits.at(-1)!.text += chunk.text;
         },
       })
       .on(".feature__cmd", {
@@ -68,11 +90,18 @@ beforeAll(async () => {
           pageSnippets[pageSnippets.length - 1] += chunk.text;
         },
       })
+      .on(".team__tipcmd", {
+        element() {
+          prompt = 0;
+        },
+      })
       .transform(await Bun.file(dist + page).text());
     for (const { shown, copied } of pageBoxes)
       boxes.push({ page, shown: decode(shown), copied: decode(copied) });
     prompts.push(...pagePrompts.map(decode));
     snippets.push(...pageSnippets.map(decode));
+    for (const { fit, text, prompt } of pageFits)
+      fits.push([fit, oneLineCommand(decode(text)).length + prompt]);
   }
 });
 
@@ -80,6 +109,15 @@ describe("commands on the built pages", () => {
   it("are found, wrapped ones included", () => {
     expect(boxes.some((b) => b.shown.includes("\n"))).toBe(true);
     expect(prompts.some((p) => p.includes("\n"))).toBe(true);
+  });
+
+  it("switch to the broken form at their own length", async () => {
+    expect(fits.length).toBeGreaterThan(0);
+    for (const [fit, length] of fits) {
+      expect(fit).toBe(length);
+      expect(fit).toBeGreaterThanOrEqual(FIT_RANGE.min);
+      expect(fit).toBeLessThanOrEqual(FIT_RANGE.max);
+    }
   });
 
   it("copy as the shown command on one line", () => {

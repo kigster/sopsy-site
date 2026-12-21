@@ -818,7 +818,7 @@ samp {
 /* --------------------------- copy field -------------------------------- */
 .copyfield {
   display: inline-flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 0.75rem;
   font-family: var(--font-mono);
   font-size: 0.86rem;
@@ -830,7 +830,6 @@ samp {
 .copyfield span {
   color: var(--bone);
 }
-/* Long commands carry their own `\` line breaks (src/command.ts). */
 .copyfield > span:not(.sigil) {
   min-width: 0;
   white-space: pre-wrap;
@@ -839,10 +838,29 @@ samp {
   color: var(--rust);
   user-select: none;
 }
-.copyfield__word {
+/* A size container cannot shrink to fit its text, so these boxes fill the row. */
+.copyfield--breaks {
+  display: flex;
+}
+.guard__cmds .copyfield--breaks {
+  flex-basis: 100%;
+}
+.copyfield > .command-container {
+  flex: 1;
+}
+.command-container {
+  container: command / inline-size;
+}
+.command__word {
   display: inline-block;
   max-width: 100%;
+  /* a terminal prompt's hanging indent would otherwise repeat on every word */
+  text-indent: 0;
   overflow-wrap: anywhere;
+}
+/* Shown only when the container is too narrow for one line; see fitRules. */
+.command__break {
+  display: none;
 }
 .copyfield button {
   /* As tall as the first line of the command, so the icon centers on it. */
