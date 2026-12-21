@@ -53,8 +53,8 @@ typecheck:
 deploy: build
     @rsync -Pavz -e "ssh" ./dist/ {{ remote_folder }}
 
-# Run automated tests
-test:
+# Run automated tests against a fresh build
+test: build
     @bun test
 
 # Run tests with coverage (text summary + coverage/lcov.info for Codecov)

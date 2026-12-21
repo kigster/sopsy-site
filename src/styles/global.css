@@ -361,6 +361,9 @@ samp {
 }
 .terminal__body .prompt {
   color: var(--lime);
+  /* Hang wrapped lines under the command, not under its `$`. */
+  padding-left: 2ch;
+  text-indent: -2ch;
 }
 .terminal__body .prompt::before {
   content: "❯ ";
@@ -924,7 +927,7 @@ samp {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
-  white-space: nowrap;
+  white-space: pre;
 }
 .install__body {
   margin-top: 1.1rem;

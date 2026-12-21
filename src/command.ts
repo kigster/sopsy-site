@@ -1,4 +1,4 @@
-/** Longest example command the site shows on one line. */
+/** Longest line of a boxed or terminal example command. */
 export const MAX_COMMAND_LINE = 40;
 
 /**

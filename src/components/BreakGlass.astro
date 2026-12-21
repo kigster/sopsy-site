@@ -1,4 +1,6 @@
 ---
+import { wrapCommand } from "../command";
+
 // The whole ceremony — generate, hand off, delete, register — is one command.
 ---
 
@@ -43,7 +45,9 @@
                 ># one guided ceremony: generate → store → delete → register</span
               >
               <span class="ln prompt"
-                >sopsy recipient break-glass -o break-glass</span
+                >{
+                  wrapCommand("sopsy recipient break-glass", "-o break-glass")
+                }</span
               >
               <span class="ln ok">
                 ✔ wrote break-glass.private + break-glass.public</span

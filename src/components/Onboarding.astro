@@ -1,4 +1,6 @@
 ---
+import { wrapCommand } from "../command";
+
 // Mirrors the README "Encryption & Team Onboarding Flow" section: the real
 // two-person, same-branch join → approve dance, in actual terminal commands.
 const joiner = [
@@ -10,18 +12,27 @@ const joiner = [
   { c: "key", t: "  ➜ pending request written to .sopsy.yml" },
   { c: "ok", t: "  ✔ git add .sopsy.yml .sopsy.sha — staged for you" },
   { c: "info", t: "  ◇ ready-to-paste commit + PR printed below ↓" },
-  { c: "prompt", t: 'git commit -m "Request access" && git push' },
+  {
+    c: "prompt",
+    t: wrapCommand('git commit -m "Request access" &&', "git push"),
+  },
 ];
 
 const approver = [
   { c: "cmt", t: "# Any already-approved engineer — same branch" },
-  { c: "prompt", t: "git fetch && git checkout sopsy/add/alan-turing" },
+  {
+    c: "prompt",
+    t: wrapCommand("git fetch &&", "git checkout sopsy/add/alan-turing"),
+  },
   { c: "cmt", t: "# vouch out of band, then approve + stage with --git" },
   { c: "prompt", t: 'sopsy approve "Alan Turing" --git' },
   { c: "cmt", t: "# …or bare `sopsy approve` to triage every request" },
   { c: "ok", t: "  ✔ re-keyed every secret for the new recipient" },
   { c: "ok", t: "  ✔ staged the re-keyed files — commit + PR printed" },
-  { c: "prompt", t: 'git commit -m "Approve Alan Turing" && git push' },
+  {
+    c: "prompt",
+    t: wrapCommand('git commit -m "Approve Alan Turing" &&', "git push"),
+  },
   { c: "ok", t: "  ✔ merge the PR — Alan can now decrypt" },
 ];
 ---

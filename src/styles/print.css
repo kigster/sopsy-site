@@ -148,6 +148,10 @@
     padding: 0.4rem 0.6rem !important;
     margin-block: 0.3rem;
   }
+  /* keeps wrapped lines under the command, not under its `$` */
+  .copyfield {
+    display: flex !important;
+  }
   .terminal__bar {
     border-bottom: 1px solid #ddd !important;
   }
