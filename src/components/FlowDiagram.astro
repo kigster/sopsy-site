@@ -837,7 +837,17 @@ const features = [
   }
   .fd__title em {
     font-style: normal;
+    font-size: 1.2em;
     color: var(--lime);
+  }
+  /* Wide enough for one line: the first sentence gives up the room. */
+  @media (min-width: 1260px) {
+    .fd__title {
+      font-size: clamp(1.6rem, 0.45rem + 1.76vw, 1.9rem);
+    }
+    .fd__title em {
+      font-size: 1.36em;
+    }
   }
 
   /* ----- tabs + pause ----- */
