@@ -2271,15 +2271,18 @@ samp {
 
 .qs__cast-title {
   font-family: var(--font-display);
-  font-size: var(--step-1);
+  font-size: var(--step-2);
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--bone);
   margin-bottom: 1.2rem;
 }
 
-/* #demo anchor lands mid-section, so clear the 64px sticky nav. */
+/* #demo anchor lands mid-section: clear the 65px sticky nav, plus 40px. */
 #demo {
-  scroll-margin-top: 88px;
+  scroll-margin-top: 105px;
+  /* fade in without the reveal slide, which would move it after the jump */
+  transform: none;
 }
 
 /* Tabs above the demo recordings (one per sopsy version). */
