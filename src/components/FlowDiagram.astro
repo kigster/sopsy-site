@@ -303,15 +303,23 @@ const edges = scenarios.flatMap((sc) =>
     };
   }),
 );
+
+const features = [
+  "sopsy 2.3",
+  "Secure Enclave",
+  "YubiKey",
+  "Keychain",
+  "macOS + Linux",
+  "Post-quantum",
+];
 ---
 
 <section class="fd" id="how" aria-labelledby="fd-title">
   <div class="container">
     <div class="fd__head" data-reveal>
-      <p class="eyebrow">
-        sopsy 2.3 · Secure Enclave · YubiKey · Keychain · macOS + Linux ·
-        Post-quantum
-      </p>
+      <ul class="fd__features">
+        {features.map((feature) => <li>{feature}</li>)}
+      </ul>
       <h2 id="fd-title" class="fd__title">
         Dev Secrets and API keys live in Git. <em
           >Encryption keys live in hardware.</em
@@ -808,10 +816,24 @@ const edges = scenarios.flatMap((sc) =>
        phone still needs ~16px between the nav and the diagram */
     padding-block: 3.5rem clamp(1rem, 3vw, 2rem);
   }
+  .fd__features {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+  }
+  .fd__features li {
+    border-left: 3px solid var(--lime);
+    padding: 0.1rem 0 0.1rem 0.6rem;
+    font: 500 var(--step--1) / 1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bone-2);
+  }
   .fd__title {
     /* one line on a laptop, so the explanation below stays on screen */
     font-size: clamp(1.6rem, 0.6rem + 1.9vw, 2.15rem);
-    margin-block: 0.4rem 1rem;
+    margin-block: 0.8rem 1rem;
   }
   .fd__title em {
     font-style: normal;
