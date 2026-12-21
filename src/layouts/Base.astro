@@ -33,7 +33,11 @@ const ogImageAlt =
 
 <!doctype html>
 <!-- Page changes cross-fade; Astro skips the animation under prefers-reduced-motion. -->
-<html lang="en" transition:animate={fade({ duration: "0.25s" })}>
+<html
+  lang="en"
+  data-theme="light"
+  transition:animate={fade({ duration: "0.25s" })}
+>
   <head>
     <!-- Google tag (gtag.js) -->
     <script
@@ -53,9 +57,9 @@ const ogImageAlt =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Set the theme before first paint so there is no flash. Dark is the
+    <!-- Set the theme before first paint so there is no flash. Light is the
          default; a stored choice (if any) wins. We intentionally do NOT follow
-         prefers-color-scheme, to keep dark as the default experience. -->
+         prefers-color-scheme, to keep light as the default experience. -->
     <script is:inline>
       (function () {
         function apply() {
@@ -63,7 +67,7 @@ const ogImageAlt =
           try {
             t = localStorage.getItem("sopsy-theme");
           } catch (e) {}
-          if (t !== "light" && t !== "dark") t = "dark";
+          if (t !== "light" && t !== "dark") t = "light";
           document.documentElement.setAttribute("data-theme", t);
         }
         apply();
@@ -93,7 +97,7 @@ const ogImageAlt =
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    <meta name="theme-color" content="#121318" />
+    <meta name="theme-color" content="#faf7f1" />
 
     <link
       rel="icon"
@@ -274,7 +278,7 @@ const ogImageAlt =
       // Everything below runs for each page, the first one included.
       document.addEventListener("astro:page-load", () => {
         setOpen(false);
-        syncTheme(root.getAttribute("data-theme") ?? "dark");
+        syncTheme(root.getAttribute("data-theme") ?? "light");
 
         // The nav is persisted, so mark the current route here as well.
         const here = location.pathname.replace(/\/$/, "");
