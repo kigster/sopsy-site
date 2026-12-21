@@ -25,3 +25,4 @@ coverage/
 *.pem
 *.private
 *.public
+/.playwright-mcp
