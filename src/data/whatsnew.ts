@@ -2,6 +2,9 @@
 // ones, newest first, whose tags name their version. Every command here exists, with exactly these
 // flags, in the sopsy README; tests/data.test.ts checks them against an
 // allow-list taken from that README.
+import { routeHref } from "../routes";
+import { POST_QUANTUM_ID } from "./postquantum";
+
 export interface WhatsNewItem {
   icon: string;
   tag: string;
@@ -10,6 +13,8 @@ export interface WhatsNewItem {
   body: string;
   /** Example commands, shown as copyable lines. */
   cmds: string[];
+  /** A link to the section that explains the card in depth. */
+  more?: { href: string; label: string };
 }
 
 export const whatsNew: WhatsNewItem[] = [
@@ -95,6 +100,10 @@ export const whatsNew: WhatsNewItem[] = [
     title: "Post-quantum keys by default",
     body: "New <code>keychain</code>, <code>file</code>, break-glass and CI keys are hybrid ML-KEM-768 + X25519 (<code>age1pq1…</code>), against ciphertext recorded today and broken by a quantum computer later. They need sops 3.12.0 or newer; <code>--no-pq</code> makes a classic key while your team catches up. Classic and post-quantum recipients mix in one repository, and nothing is migrated. A file is only as strong as its weakest recipient: Secure Enclave and YubiKey keys stay classic, made by their own plugins.",
     cmds: ["sopsy recipient keygen -s file --pq", "sopsy recipient ci --no-pq"],
+    more: {
+      href: `${routeHref("security")}#${POST_QUANTUM_ID}`,
+      label: "How post-quantum keys protect your secrets →",
+    },
   },
   {
     icon: "⬆️",

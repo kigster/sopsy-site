@@ -595,6 +595,16 @@ samp {
   /* A flag split at its hyphen (`--allow-` / `expired`) reads as two words. */
   white-space: nowrap;
 }
+.new__more {
+  display: inline-block;
+  margin-top: 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--lime);
+}
+.new__more:hover {
+  text-decoration: underline;
+}
 .new__cmds {
   margin-top: auto;
   padding-top: 1.1rem;
@@ -769,6 +779,13 @@ samp {
 }
 .caching .guard__grid {
   margin-top: 1.4rem;
+}
+.policy__result--ok {
+  color: var(--lime);
+}
+/* Post-quantum flags: two columns, the explanation takes the room. */
+.pq__row {
+  grid-template-columns: minmax(0, 0.5fr) minmax(0, 2.2fr);
 }
 
 .top-30 {

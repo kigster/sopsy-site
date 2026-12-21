@@ -35,6 +35,11 @@ import { whatsNew } from "../data/whatsnew";
             <p>
               <Fragment set:html={n.body} />
             </p>
+            {n.more && (
+              <a class="new__more" href={n.more.href}>
+                {n.more.label}
+              </a>
+            )}
             <div class="new__cmds">
               {n.cmds.map((cmd) => (
                 <div class="copyfield">
