@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import { whatsNew } from "../src/data/whatsnew";
 import { team, dennisPolicy, cachingTips } from "../src/data/teams";
 
-// Subcommands sopsy 2.2 ships, from the sopsy README "Command Reference".
+// Subcommands sopsy 2.3 ships, from the sopsy README "Command Reference".
 // A command on the site that is not in this list does not exist.
 const SUBCOMMANDS = new Set([
   "init",
@@ -24,9 +24,10 @@ const SUBCOMMANDS = new Set([
   "rotate-data-key",
   "yubikey",
   "enclave",
+  "dotenv",
 ]);
 
-// Flags the site's new sections use, each checked against the sopsy 2.2
+// Flags the site's new sections use, each checked against the sopsy 2.3
 // README. 2.2 removed `--force` (each command now names what it allows, e.g.
 // `--overwrite`, `--allow-expired`) and `--[no-]external-symlinks`, so neither
 // may appear here.
@@ -47,6 +48,9 @@ const FLAGS = new Set([
   "-f",
   "--type",
   "--allow-expired",
+  "--pq",
+  "--no-pq",
+  "--yes",
 ]);
 
 // Flags 2.2 removed; a command using one fails with an unknown-flag error.
@@ -56,7 +60,7 @@ const REMOVED_FLAGS = [
   "--no-external-symlinks",
 ];
 
-// The 2.0 cards, in order. The 2.2 list appends to them and never drops one.
+// The 2.0 cards, in order. Later releases append to them and never drop one.
 const CARDS_2_0 = [
   "key stores",
   "yubikey",
@@ -84,7 +88,7 @@ const sopsyCommands = [
   ...cachingTips.map((t) => t.cmd),
 ].map((c) => c.split("|").pop()!.trim()); // `op read … | sopsy set KEY`
 
-describe("sopsy commands shown in the 2.2 sections", () => {
+describe("sopsy commands shown in the What's new and team sections", () => {
   it("all call sopsy", () => {
     for (const cmd of sopsyCommands) expect(cmd).toStartWith("sopsy ");
   });
@@ -110,7 +114,7 @@ describe("sopsy commands shown in the 2.2 sections", () => {
   });
 });
 
-describe("What's new in 2.2", () => {
+describe("What's new in 2.3", () => {
   it("has a title, body and at least one command per card", () => {
     expect(whatsNew.length).toBeGreaterThan(0);
     for (const n of whatsNew) {
@@ -131,10 +135,32 @@ describe("What's new in 2.2", () => {
     );
   });
 
-  it("tags every appended card with its 2.1 or 2.2 version", () => {
+  it("tags every appended card with its 2.1, 2.2 or 2.3 version", () => {
     const appended = whatsNew.slice(CARDS_2_0.length);
     expect(appended.length).toBeGreaterThan(0);
-    for (const n of appended) expect(n.tag).toMatch(/^2\.[12] · /);
+    for (const n of appended) expect(n.tag).toMatch(/^2\.[123] · /);
+  });
+
+  it("lists the appended cards newest release first", () => {
+    const versions = whatsNew
+      .slice(CARDS_2_0.length)
+      .map((n) => Number(n.tag.slice(2, 3)));
+    expect(versions).toEqual([...versions].sort((a, b) => b - a));
+  });
+
+  it("tells users what to do when upgrading to 2.3", () => {
+    const upgrade = whatsNew.find((n) => n.tag === "2.3 · upgrading")!;
+    for (const needle of ["3.12.0", "brew upgrade sops", "-y", "--no-pq"]) {
+      expect(upgrade.body).toContain(needle);
+    }
+  });
+
+  it("does not overclaim what post-quantum keys protect", () => {
+    // Hardware keys stay classic, and a file is as strong as its weakest
+    // recipient; the card must say both.
+    const pq = whatsNew.find((n) => n.tag === "2.3 · post-quantum")!;
+    expect(pq.body).toContain("weakest recipient");
+    expect(pq.body).toContain("YubiKey keys stay classic");
   });
 
   it("fills the two-column grid evenly", () => {
@@ -167,6 +193,8 @@ describe("What's new in 2.2", () => {
       "sopsy deps",
       "sopsy yubikey",
       "sopsy enclave",
+      "sopsy dotenv decrypt",
+      "sopsy dotenv run",
     ]) {
       expect(all).toContain(needle);
     }
@@ -223,6 +251,9 @@ describe("site copy", () => {
       expect(text).not.toContain("sopsy setup");
       expect(text).not.toContain("--require");
       expect(text).not.toContain("brew trust kigster/tap");
+      // 2.3: `sed 's/^/export /'` over decrypted output prints every secret
+      // on a comment line; the site shows `sopsy dotenv decrypt` instead.
+      expect(text).not.toMatch(/sopsy decrypt[^<]*\| *sed/);
       for (const flag of REMOVED_FLAGS) expect(text).not.toContain(flag);
     }
   });
