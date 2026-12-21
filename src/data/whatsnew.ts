@@ -1,7 +1,10 @@
-// "What's new in 2.2" cards: the 2.0 cards first, then the 2.1 and 2.2 ones,
-// whose tags name their version. Every command here exists, with exactly these
-// flags, in the sopsy README; tests/data.test.ts checks them against an
-// allow-list taken from that README.
+// "What's new in 2.3" cards: the 2.0 cards first, then the 2.3, 2.2 and 2.1
+// ones, newest release first, each tagged with its version. Every command
+// shown uses a subcommand and flags from the sopsy README; tests/data.test.ts
+// checks them against allow-lists taken from it.
+import { routeHref } from "../routes";
+import { POST_QUANTUM_ID } from "./postquantum";
+
 export interface WhatsNewItem {
   icon: string;
   tag: string;
@@ -10,6 +13,8 @@ export interface WhatsNewItem {
   body: string;
   /** Example commands, shown as copyable lines. */
   cmds: string[];
+  /** A link to the section that explains the card in depth. */
+  more?: { href: string; label: string };
 }
 
 export const whatsNew: WhatsNewItem[] = [
@@ -71,6 +76,41 @@ export const whatsNew: WhatsNewItem[] = [
     title: "The UX for every tool it wraps",
     body: "<code>sopsy yubikey</code> and <code>sopsy enclave</code> pass your arguments straight to <code>age-plugin-yubikey</code> and <code>age-plugin-se</code>, so you never need to remember the plugin's name.",
     cmds: ["sopsy yubikey --list", "sopsy enclave --help"],
+  },
+  {
+    icon: "🌱",
+    tag: "2.3 · dotenv",
+    title: "Secrets into direnv, safely",
+    body: "<code>sopsy dotenv decrypt</code> prints one single-quoted <code>export NAME='value'</code> line per value, with comments and blank lines gone, so <code>eval</code> in <code>.envrc</code> exports every value exactly as the dotenv file defines it: <code>#</code>, <code>$</code> and spaces included. Capture it first, as <code>sopsy_env=\"$(sopsy dotenv decrypt)\" || exit 1</code>, so a failed decrypt fails the load. It replaces the <code>sed 's/^/export /'</code> recipe, where a comment line became a bare <code>export</code> that printed every secret.",
+    cmds: [
+      "sopsy dotenv decrypt",
+      "sopsy dotenv decrypt staging.env.encrypted",
+    ],
+  },
+  {
+    icon: "🐚",
+    tag: "2.3 · dotenv run",
+    title: "$NAME on the command line",
+    body: "<code>sopsy run</code> starts the program itself, so a <code>$DATABASE_URL</code> in its arguments never expands. <code>sopsy dotenv run</code> runs the command line through <code>/bin/sh</code> with the values sourced, from a <code>0600</code> temporary file the shell deletes before the command starts. The shell gets the decrypted values plus only the inherited variables on the <code>.sopsy.yml</code> allowlist; <code>--with-current-env</code> passes all but the disallowlist.",
+    cmds: [`sopsy dotenv run -- 'psql "$DATABASE_URL"'`],
+  },
+  {
+    icon: "⚛️",
+    tag: "2.3 · post-quantum",
+    title: "Post-quantum keys by default",
+    body: "New <code>keychain</code>, <code>file</code>, break-glass and CI keys are hybrid ML-KEM-768 + X25519 (<code>age1pq1…</code>) when sops 3.12.0+ and age 1.3.0+ are installed, and classic with a warning otherwise. They guard against ciphertext recorded today and broken by a quantum computer later. Every member then needs sops 3.12.0 or newer; <code>--no-pq</code> makes a classic key while your team catches up. Classic and post-quantum recipients mix in one repository, and nothing is migrated. A file is only as strong as its weakest recipient: Secure Enclave and YubiKey keys stay classic, made by their own plugins.",
+    cmds: ["sopsy recipient keygen -s file --pq", "sopsy recipient ci --no-pq"],
+    more: {
+      href: `${routeHref("security")}#${POST_QUANTUM_ID}`,
+      label: "How post-quantum keys protect your secrets →",
+    },
+  },
+  {
+    icon: "⬆️",
+    tag: "2.3 · upgrading",
+    title: "Upgrading to 2.3",
+    body: "sopsy now checks sops before most commands, in about 10 ms. When sops is older than 3.12.0 and Homebrew installed it, sopsy offers <code>brew upgrade sops</code>: it asks at a terminal, and upgrades unasked only under <code>-y</code> or <code>SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades: it warns on stderr, and new keys fall back to classic. If CI pins sops, move it to 3.12.0 or newer, or make the CI key with <code>--no-pq</code>.",
+    cmds: ["sopsy deps --yes", "sopsy doctor"],
   },
   {
     icon: "🔗",

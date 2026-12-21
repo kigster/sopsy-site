@@ -1,0 +1,131 @@
+---
+import {
+  POST_QUANTUM_ID,
+  pqPoints,
+  pqKeys,
+  pqFlags,
+} from "../data/postquantum";
+
+// One string: Astro drops the line-break whitespace between inline <code>s.
+const flagsFoot =
+  "<code>init</code>, <code>join</code>, <code>recipient keygen</code>, <code>recipient rotate</code>, <code>recipient break-glass</code> and <code>recipient ci</code> all take them. The last one given wins.";
+
+const steps = [
+  {
+    h: "sopsy checks sops first.",
+    p: 'Before every command but <code class="mono lime">doctor</code>, <code class="mono lime">deps</code> and <code class="mono lime">completion</code>, sopsy runs <code class="mono lime">sops --version</code> (about 10 ms, no network). A Homebrew sops older than 3.12.0 gets an offer to run <code class="mono lime">brew upgrade sops</code>: sopsy asks at a terminal, and upgrades without asking only under <code class="mono lime">-y</code> or <code class="mono lime">SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades; it warns on stderr and new keys fall back to classic.',
+  },
+  {
+    h: "Nothing is migrated.",
+    p: 'Classic and post-quantum recipients mix in one <code class="mono lime">.sops.yaml</code>, so a classic key keeps decrypting after a post-quantum member is approved. Move a software key over with <code class="mono lime">sopsy recipient rotate</code> when your team chooses.',
+  },
+  {
+    h: "Git remembers the old wraps.",
+    p: 'Every commit made while a classic recipient was listed holds a classic wrap of the data key, and that same data key opens today\'s files until it changes. Once every recipient is post-quantum, run <code class="mono lime">sopsy rotate-data-key</code> (or <code class="mono lime">sopsy recipient rotate --new-data-key</code>) so new commits use a key no classic wrap ever held. Then change the values that matter: the old commits still hold the old ones.',
+  },
+  {
+    h: "doctor and deps tell you where you stand.",
+    p: '<code class="mono lime">sopsy doctor</code> reports whether your sops reads post-quantum keys. <code class="mono lime">sopsy deps --check</code> fails CI on an old sops only when <code class="mono lime">.sops.yaml</code> already lists a post-quantum recipient.',
+  },
+];
+---
+
+<section class="section" id={POST_QUANTUM_ID}>
+  <div class="container">
+    <div class="versus__head" data-reveal>
+      <div>
+        <p class="eyebrow eyebrow--lime">
+          Post-quantum encryption · new in 2.3
+        </p>
+        <h2 class="section-title">
+          Secrets in Git outlive today's cryptography.
+        </h2>
+      </div>
+      <p class="section-lead">
+        An encrypted secret you commit stays in Git history for good. Someone
+        who copies the repository today can keep the ciphertext until a quantum
+        computer breaks the key that protects it. sopsy 2.3 makes new software
+        and portable keys post-quantum by default.
+      </p>
+    </div>
+
+    <div class="guard__grid" data-reveal>
+      {
+        pqPoints.map((pt) => (
+          <article class="guard__card guard__card--detect">
+            <span class="guard__kbd">{pt.kbd}</span>
+            <h4>{pt.h}</h4>
+            <p>
+              <Fragment set:html={pt.p} />
+            </p>
+          </article>
+        ))
+      }
+    </div>
+
+    <div class="policy" data-reveal>
+      <h3 class="policy__title">Which keys are post-quantum</h3>
+      <div class="policy__table" role="table" aria-label="Key types by store">
+        <div class="policy__row policy__row--head" role="row">
+          <span role="columnheader">Key</span>
+          <span role="columnheader">Where it lives</span>
+          <span role="columnheader">In 2.3</span>
+        </div>
+        {
+          pqKeys.map((r) => (
+            <div class="policy__row" role="row">
+              <code role="cell">{r.key}</code>
+              <span role="cell">{r.where}</span>
+              <span
+                role="cell"
+                class={`policy__result policy__result--${r.tone}`}
+              >
+                {r.type}
+              </span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="policy" data-reveal>
+      <h3 class="policy__title">--pq and --no-pq</h3>
+      <div class="policy__table" role="table" aria-label="Post-quantum flags">
+        <div class="policy__row policy__row--head pq__row" role="row">
+          <span role="columnheader">Flags</span>
+          <span role="columnheader">Key it makes</span>
+        </div>
+        {
+          pqFlags.map((r) => (
+            <div class="policy__row pq__row" role="row">
+              {r.flags.startsWith("--") ? (
+                <code role="cell">{r.flags}</code>
+              ) : (
+                <span role="cell">{r.flags}</span>
+              )}
+              <span role="cell" class="policy__result">
+                {r.result}
+              </span>
+            </div>
+          ))
+        }
+      </div>
+      <p class="policy__foot"><Fragment set:html={flagsFoot} /></p>
+    </div>
+
+    <ul class="keylist" data-reveal>
+      {
+        steps.map((s) => (
+          <li>
+            <span class="mark" aria-hidden="true">
+              ▸
+            </span>
+            <span>
+              <b>{s.h}</b> <Fragment set:html={s.p} />
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

@@ -31,7 +31,7 @@ bun run preview      # serve ./dist locally to verify the production build
 
 `bun run build` writes everything to **`dist/`** (gitignored). To deploy, upload the contents of `dist/` to your host, or point your host's build command at `bun run build` with a publish directory of `dist`.
 
-The canonical site URL is configured in [`astro.config.mjs`](astro.config.mjs) via `site:` (currently `https://sopsy.dev`); update it if the domain changes, as it affects generated absolute URLs.
+The canonical site URL is configured in [`astro.config.mjs`](astro.config.mjs) via `site:` (currently `https://sopsy-cli.dev`); update it if the domain changes, as it affects generated absolute URLs.
 
 ## Project structure
 
@@ -40,7 +40,7 @@ src/
   pages/index.astro       # the single page — imports and orders every section
   layouts/Base.astro      # <head>, Google Fonts, and the scroll-reveal + copy JS
   components/*.astro      # one component per page section (Hero, Features, …)
-  data/*.ts               # data for the "What's new in 2.2" and team-scenario sections
+  data/*.ts               # data for the "What's new in 2.3" and team-scenario sections
   styles/global.css       # design system: tokens, type scale, all section styles
 public/                   # static assets served as-is (favicon.svg, etc.)
 astro.config.mjs          # site URL + build options
@@ -52,10 +52,6 @@ The page is assembled in `src/pages/index.astro`, which imports each section com
 
 Most sections are **data-driven**: the component defines a small array in its frontmatter (the `---` block at the top) and maps over it to render cards/rows. To change copy, edit that array — you rarely touch markup.
 
-- **Edit text in an existing section** — open the matching component in `src/components/`. For example, the command cards live in `Commands.astro`'s `cmds` array; features in `Features.astro`'s `features` array; the key-flow diagram in `Statement.astro`'s `steps` array. Edit the strings and save.
-- **Add a new section** — create `src/components/MySection.astro`, then import it in `src/pages/index.astro` and place `<MySection />` where you want it in the order.
-- **Restyle** — design tokens (colors, fonts, the fluid type scale) and every section's classes live in `src/styles/global.css`. Prefer the existing CSS variables (`--rust`, `--lime`, `--step-*`, etc.) over hard-coded values.
-- **Static assets** — drop files in `public/`; reference them with a root-absolute path (e.g. `/favicon.svg`). =======
 - **Edit text in an existing section** — open the matching component in `src/components/`. For example, the command cards live in `Commands.astro`'s `cmds` array; features in `Features.astro`'s `features` array; the key-flow diagram in `Statement.astro`'s `steps` array. Edit the strings and save.
 - **Add a new section** — create `src/components/MySection.astro`, then import it in `src/pages/index.astro` and place `<MySection />` where you want it in the order.
 - **Restyle** — design tokens (colors, fonts, the fluid type scale) and every section's classes live in `src/styles/global.css`. Prefer the existing CSS variables (`--rust`, `--lime`, `--step-*`, etc.) over hard-coded values.
