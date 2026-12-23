@@ -10,14 +10,14 @@ const methods = [
     tag: "recommended",
     rec: true,
     cmds: ["brew install kigster/tap/sopsy"],
-    body: "Installs a <b>prebuilt binary</b> — no Rust toolchain — and pulls the tools sopsy orchestrates (<code>sops</code>, <code>age</code>, and <code>age-plugin-se</code>) automatically. <code>sopsy deps</code> adds the YubiKey tools when you need them.",
+    body: "Installs a <b>prebuilt binary</b> — no Rust toolchain — and pulls the tools sopsy orchestrates (<code>sops</code>, <code>age</code>, <code>age-plugin-yubikey</code>, <code>ykman</code> and, on macOS 26 or newer, <code>age-plugin-se</code>) automatically. On Linux, run <code>sopsy deps</code> once: it adds <code>age-plugin-se</code> if it is missing.",
   },
   {
     name: "From crates.io",
     tag: "requires Rust",
     rec: false,
     cmds: ["cargo install sopsy"],
-    body: "Builds from source with Cargo. You'll still need <code>sops</code>, <code>age</code>, and <code>age-plugin-se</code> on your <code>PATH</code> — or run <code>sopsy deps</code> to fetch them, along with <code>age-plugin-yubikey</code> and <code>ykman</code>. <code>sopsy init</code> runs the same step first.",
+    body: "Builds from source with Cargo. You'll still need <code>sops</code>, <code>age</code>, and <code>age-plugin-se</code> or <code>age-plugin-yubikey</code> on your <code>PATH</code> — or run <code>sopsy deps</code> to fetch them, along with <code>ykman</code>. <code>sopsy init</code> runs the same step first.",
   },
   {
     name: "Tap trust",
@@ -66,7 +66,7 @@ const methods = [
     <p class="install__note" data-reveal>
       <span class="lime">●</span>
       macOS-first (v{SOPSY_VERSION}). Homebrew installs the prebuilt binary and
-      every prerequisite; the Cargo path needs the Rust toolchain.
+      the tools it needs; the Cargo path needs the Rust toolchain.
     </p>
   </div>
 </section>

@@ -185,6 +185,15 @@ describe("What's new", () => {
     expect(card.body).toContain("still opens what is in Git history");
   });
 
+  it("says where the 1Password store was tried, and where not", () => {
+    const card = whatsNew.find((n) => n.tag === "2.4 · 1password")!;
+    expect(card.body).toContain("tried it on a Mac with the 1Password app");
+    expect(card.body).toContain("not yet on Linux or with a service account");
+    // Dennis works on Linux.
+    const row = dennisPolicy.find((r) => r.cmd.includes("1password"))!;
+    expect(row.result).toContain("Not yet tried on Linux");
+  });
+
   it("tells users what to do when upgrading to 2.4", () => {
     const upgrade = whatsNew.find((n) => n.tag === "2.4 · upgrading");
     if (!upgrade) throw new Error('no "2.4 · upgrading" card');

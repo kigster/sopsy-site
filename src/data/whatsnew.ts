@@ -120,7 +120,7 @@ const keysAndSecurity: WhatsNewItem[] = [
     icon: "🔏",
     tag: "2.4 · 1password",
     title: "Keep your key in 1Password",
-    body: "<code>--store 1password</code> saves your key in your own 1Password vault. When you decrypt, you approve it in 1Password. sopsy refuses a shared vault unless you insist, because everyone in it could decrypt as you. It is a software key, so <code>--store auto</code> never picks it. Every member of a repository that uses it needs sopsy 2.4.",
+    body: "<code>--store 1password</code> saves your key in your own 1Password vault. When you decrypt, you approve it in 1Password. sopsy refuses a shared vault unless you insist, because everyone in it could decrypt as you. It is a software key, so <code>--store auto</code> never picks it. Every member of a repository that uses it needs sopsy 2.4. We have tried it on a Mac with the 1Password app, but not yet on Linux or with a service account.",
     cmds: [wrapCommand('sopsy join "Alan Turing"', "--store 1password")],
   },
   {

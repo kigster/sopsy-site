@@ -96,7 +96,7 @@ export const dennisPolicy: PolicyRow[] = [
     policy: "-A any",
     cmd: 'sopsy join "Dennis Ritchie" -s 1password',
     result:
-      "His key lives in his own 1Password vault, which asks him to approve its use. Every member then needs sopsy 2.4 or newer.",
+      "His key lives in his own 1Password vault, which asks him to approve its use. Every member then needs sopsy 2.4 or newer. Not yet tried on Linux.",
     tone: "ok",
   },
 ];

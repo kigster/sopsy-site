@@ -15,7 +15,10 @@ const joiner = [
   { c: "info", t: "  ◇ ready-to-paste commit + PR printed below ↓" },
   {
     c: "prompt",
-    t: wrapCommand('git commit -m "Request access" &&', "git push"),
+    t: wrapCommand(
+      'git commit -m "Request access" &&',
+      "git push -u origin HEAD",
+    ),
   },
 ];
 

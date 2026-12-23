@@ -100,7 +100,7 @@ const cmds = [
     kw: "sopsy",
     name: "deps",
     sub: "[--upgrade] [--check] [--dry-run]",
-    p: "Install the external tools (<code>sops</code>, <code>age</code>, <code>age-plugin-se</code>, <code>age-plugin-yubikey</code>, <code>ykman</code>) with Homebrew, or Cargo for <code>age-plugin-yubikey</code>. Probes first, installs only what is missing, and offers to upgrade a tool too old for the keys sopsy makes (<code>--yes</code> upgrades without asking). <code>--upgrade</code> brings every tool to its latest release. The remedy that pairs with doctor: <code>--check</code> fails CI if anything is absent or too old for this repository's keys, <code>--dry-run</code> previews the commands.",
+    p: "Install the external tools (<code>sops</code>, <code>age</code>, <code>age-plugin-se</code>, <code>age-plugin-yubikey</code>, <code>ykman</code>) with Homebrew, or Cargo for <code>age-plugin-yubikey</code>, and 1Password's <code>op</code> while its app is running. Probes first, installs only what is missing, and offers to upgrade a tool too old for the keys sopsy makes (<code>--yes</code> upgrades without asking). <code>--upgrade</code> brings every tool to its latest release. The remedy that pairs with doctor: <code>--check</code> fails CI if anything is absent or too old for this repository's keys, <code>--dry-run</code> previews the commands.",
   },
   {
     kw: "sopsy",
