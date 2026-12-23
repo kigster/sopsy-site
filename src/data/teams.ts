@@ -24,7 +24,7 @@ export const team: TeamMember[] = [
     cmd: "sopsy init -A onchip,exthardware",
     notes: [
       "Hardware only: the Secure Enclave or a YubiKey. The policy is committed in <code>.sopsy.yml</code>.",
-      "Interactive <code>init</code> also creates the <b>break-glass</b> key. Ada saves it in the team vault and presses ENTER; sopsy deletes the local copy.",
+      "Interactive <code>init</code> also creates the <b>break-glass</b> key. Ada copies it into the team vault and types <code>stored</code>; sopsy then deletes the local files.",
       "CI never runs <code>init</code>. It gets its own portable key with <code>sopsy recipient ci</code>.",
     ],
   },

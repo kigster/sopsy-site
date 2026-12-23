@@ -195,6 +195,10 @@ describe("What's new", () => {
       "SOPSY_ASSUME_YES",
       "--store keychain",
       "<code>software</code>",
+      "every CI job that encrypts or re-keys",
+      "<code>sopsy deps</code>",
+      "<code>stored</code>",
+      "age-plugin-se",
     ]) {
       expect(upgrade.body).toContain(needle);
     }
@@ -307,6 +311,15 @@ describe("site copy", () => {
     }
   });
 
+  it("says that a portable key is confirmed with a word, not ENTER", async () => {
+    const glob = new Bun.Glob("src/{data,components}/**/*.{ts,astro}");
+    const root = new URL("..", import.meta.url).pathname;
+    for await (const path of glob.scan(root))
+      expect(await Bun.file(root + path).text()).not.toMatch(
+        /(press(es)?|wait for)\s+ENTER/i,
+      );
+  });
+
   it("never offers what 2.4 removed", async () => {
     // The plaintext `file` store; `recipient ci` lost -o and --overwrite. The
     // upgrading card alone may name them, to say that they are gone.
@@ -314,7 +327,7 @@ describe("site copy", () => {
     const root = new URL("..", import.meta.url).pathname;
     for await (const path of glob.scan(root)) {
       const text = (await Bun.file(root + path).text()).replace(
-        /body: "Upgrade everyone who approves.*/,
+        /body: "Before the first new hardware key joins.*/,
         "",
       );
       expect(text).not.toMatch(/(-s|--store) file\b/);

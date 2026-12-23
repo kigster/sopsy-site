@@ -135,7 +135,7 @@ const keysAndSecurity: WhatsNewItem[] = [
     icon: "🤖",
     tag: "2.4 · ci key",
     title: "CI keys that never touch the disk",
-    body: "<code>sopsy recipient ci</code> hands the private key straight to the command that stores it, on standard input. Without <code>--pipe-to</code> it shows the key once at a terminal and clears it when you confirm that you stored it, but scrollback, tmux or a recording may still hold it. If the upload fails, no file in the repository changes. If re-keying fails after the upload, run it again: the new CI secret opens nothing yet.",
+    body: "<code>sopsy recipient ci</code> hands the private key straight to the command that stores it, on standard input. Without <code>--pipe-to</code> it shows the key once at a terminal and clears it once you type <code>stored</code>, but scrollback, tmux or a recording may still hold it. If the upload fails, no file in the repository changes. If re-keying fails after the upload, run it again: the new CI secret opens nothing yet.",
     cmds: [
       wrapCommand(
         "sopsy recipient ci --pipe-to",
@@ -154,7 +154,7 @@ const keysAndSecurity: WhatsNewItem[] = [
     icon: "🍏",
     tag: "2.4 · secure enclave",
     title: "Never slides past a usable Enclave",
-    body: "On a Mac that has a Secure Enclave but not <code>age-plugin-se</code>, <code>--store auto</code> no longer settles for the keychain. At a terminal sopsy offers to install the plugin where Homebrew has it; otherwise it stops before making a key and says what to install. To use the keychain on purpose, name it.",
+    body: "On a Mac that has a Secure Enclave but not <code>age-plugin-se</code>, <code>--store auto</code> no longer settles for the keychain. At a terminal sopsy offers to install the plugin where Homebrew has it; otherwise, unless a YubiKey is plugged in, it stops before making a key and says what to install. To use the keychain on purpose, name it.",
     cmds: ['sopsy join "Grace Hopper" -s keychain'],
   },
   {
@@ -220,7 +220,7 @@ const toolsAndProjects: WhatsNewItem[] = [
     icon: "⬆️",
     tag: "2.4 · upgrading",
     title: "Upgrading to 2.4",
-    body: "Upgrade everyone who approves members first: sopsy 2.3 refuses the new hardware keys. In scripts, <code>recipient ci</code> needs <code>--pipe-to</code> and no longer takes <code>-o</code> or <code>--overwrite</code>, <code>init --overwrite</code> needs <code>-y</code>, and <code>--store file</code> is an error. <code>-y</code> and <code>SOPSY_ASSUME_YES</code> now also agree to upgrading <code>age</code> and <code>age-plugin-yubikey</code>. Some Macs and CI runners need <code>--store keychain</code> where <code>auto</code> used to pick it. The <code>software</code> group in a repository's key policy now admits 1Password too; list <code>keychain</code> instead to keep it out.",
+    body: "Before the first new hardware key joins, every member, and every CI job that encrypts or re-keys, must upgrade sopsy and run <code>sopsy deps</code>. Otherwise they can still decrypt, but not encrypt, approve or re-key. In scripts, <code>recipient ci</code> needs <code>--pipe-to</code> and no longer takes <code>-o</code> or <code>--overwrite</code>, <code>init --overwrite</code> needs <code>-y</code>, and <code>--store file</code> is an error. <code>recipient break-glass</code> waits for the word <code>stored</code>, so a script that piped in a newline must set <code>SOPSY_ASSUME_YES</code>. <code>-y</code> and <code>SOPSY_ASSUME_YES</code> now also agree to upgrading <code>age</code>, <code>age-plugin-yubikey</code> and <code>age-plugin-se</code>. Some Macs and CI runners need <code>--store keychain</code> where <code>auto</code> used to pick it. The <code>software</code> group in a repository's key policy now admits 1Password too; list <code>keychain</code> instead to keep it out.",
     cmds: ["sopsy deps --upgrade", "sopsy doctor"],
     more: { href: BREAKING_CHANGES_URL, label: "All breaking changes →" },
   },

@@ -13,7 +13,7 @@ const flagsFoot =
 const steps = [
   {
     h: "sopsy checks sops first.",
-    p: 'Before every command but <code class="mono lime">doctor</code>, <code class="mono lime">deps</code> and <code class="mono lime">completion</code>, sopsy runs <code class="mono lime">sops --version</code> (about 10 ms, no network). A Homebrew sops older than 3.12.0 gets an offer to run <code class="mono lime">brew upgrade sops</code>: sopsy asks at a terminal, and upgrades without asking only under <code class="mono lime">-y</code> or <code class="mono lime">SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades; it warns on stderr and new keys fall back to classic.',
+    p: 'Before every command but <code class="mono lime">doctor</code>, <code class="mono lime">deps</code>, <code class="mono lime">keys</code> and <code class="mono lime">completion</code>, sopsy runs <code class="mono lime">sops --version</code> (about 10 ms, no network). A Homebrew sops older than 3.12.0 gets an offer to run <code class="mono lime">brew upgrade sops</code>: sopsy asks at a terminal, and upgrades without asking only under <code class="mono lime">-y</code> or <code class="mono lime">SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades; it warns on stderr and new keys fall back to classic.',
   },
   {
     h: "Nothing is migrated.",
