@@ -18,7 +18,7 @@ const lines = [
   { c: "cmt", t: "  > Generate a Secure Enclave identity?  Yes" },
   { c: "ok", t: "  ✔ created Secure Enclave identity (Touch ID)" },
   { c: "cmt", t: "  ℹ private key never leaves the Enclave" },
-  { c: "key", t: "  ➜ public recipient  age1se1q2a48h0242huw4…" },
+  { c: "key", t: "  ➜ public recipient  age1tagpq1q2a48h0242…" },
   { c: "cmt", t: "  > Your name (key owner):  Grace Hopper" },
   { c: "ok", t: "  ✔ .sops.yaml   ✔ .env.example   ✔ .env.encrypted" },
   { c: "ok", t: "  ✔ .gitignore   ✔ .sopsy.yml   ✔ .sopsy.sha" },
@@ -67,14 +67,14 @@ const lines = [
             href="https://github.com/str4d/age-plugin-yubikey"
             target="_blank">YubiKey</a
           > on Intel Macs and Linux. The repository's policy decides whether the OS
-          keychain is allowed for machines with neither.
+          keychain or 1Password is allowed for machines with neither.
           <br /><br />
 
-          Hardware keys decrypt with Touch ID, or a YubiKey PIN and a touch. The
-          private key never leaves the chip, and any current member can grant
-          the next one access. <code>sopsy run</code> hands the secrets straight to
-          your app, with no plaintext file at all. No server. No subscription. No
-          plaintext in Slack — or anywhere for that matter.
+          Hardware keys decrypt with Touch ID, or a YubiKey PIN and a touch.
+          Nobody can decrypt as you without that device, and any current member
+          can grant the next one access. <code>sopsy run</code> hands the secrets
+          straight to your app, with no plaintext file at all. No server. No subscription.
+          No plaintext in Slack — or anywhere for that matter.
         </p>
 
         <div class="hero__actions">

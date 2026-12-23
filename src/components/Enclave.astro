@@ -12,7 +12,7 @@ const points = [
   },
   {
     h: "Only the public recipient travels.",
-    p: 'The <code class="mono lime">age1se1…</code> string is safe to commit and safe to share. It is all a teammate or admin needs to grant you access.',
+    p: 'The <code class="mono lime">age1tagpq1…</code> string (<code class="mono lime">age1se1…</code> for a classic key) is safe to commit and safe to share. It is all a teammate or admin needs to grant you access.',
   },
   {
     h: "No Secure Enclave? Use a YubiKey.",
@@ -23,8 +23,8 @@ const points = [
     p: "Because the key is bound to one Mac or one YubiKey, a break-glass recipient is what keeps secrets recoverable if every hardware key is lost.",
   },
   {
-    h: "Ready for quantum computers, where the key allows it.",
-    p: `New keychain, file, break-glass and CI keys are post-quantum by default: hybrid ML-KEM-768 + X25519, with sops 3.12.0 and age 1.3.0 or newer. Secure Enclave and YubiKey keys are still classic P-256, and a file is only as strong as its weakest recipient. <a class="lime" href="#${POST_QUANTUM_ID}">How post-quantum keys work ↓</a>`,
+    h: "Ready for quantum computers.",
+    p: `New keys are post-quantum by default. On macOS 26 the Secure Enclave keeps both halves of the key, ML-KEM-768 and P-256, inside the chip. Of a YubiKey's post-quantum key, only the P-256 half never leaves the device: the ML-KEM seed can be read off it. Older hardware keys stay classic P-256 until you rotate them, and a file is only as strong as its weakest recipient. <a class="lime" href="#${POST_QUANTUM_ID}">How post-quantum keys work ↓</a>`,
   },
 ];
 ---
@@ -56,7 +56,7 @@ const points = [
         <span class="vault__ring vault__ring--2"></span>
         <span class="vault__ring vault__ring--3"></span>
         <span class="vault__chip vault__chip--a">age-plugin-se</span>
-        <span class="vault__chip vault__chip--b">public · age1se1…</span>
+        <span class="vault__chip vault__chip--b">public · age1tagpq1…</span>
         <span class="vault__chip vault__chip--c">Touch ID gated</span>
         <div class="vault__core">
           <span class="lock">🔒</span>

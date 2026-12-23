@@ -1,9 +1,10 @@
 import { describe, it, expect } from "bun:test";
 import { MAX_COMMAND_LINE, oneLineCommand } from "../src/command";
-import { whatsNew } from "../src/data/whatsnew";
+import { whatsNew, whatsNewGroups } from "../src/data/whatsnew";
+import { SOPSY_VERSION } from "../src/constants";
 import { team, dennisPolicy, cachingTips } from "../src/data/teams";
 
-// Subcommands sopsy 2.3 ships, from the sopsy README "Command Reference".
+// Subcommands sopsy 2.4 ships, from the sopsy README "Command Reference".
 // A command on the site that is not in this list does not exist.
 const SUBCOMMANDS = new Set([
   "init",
@@ -26,13 +27,14 @@ const SUBCOMMANDS = new Set([
   "yubikey",
   "enclave",
   "dotenv",
+  "keys",
 ]);
 
-// `sopsy dotenv` has exactly these subcommands in 2.3.
+// `sopsy dotenv` has exactly these subcommands in 2.4.
 const DOTENV_SUBCOMMANDS = new Set(["decrypt", "run"]);
 
-// Flags the site's new sections use, each checked against the sopsy 2.3
-// README. 2.2 removed `--force` (each command now names what it allows, e.g.
+// Flags the site's new sections use, each checked against `sopsy --help`
+// for 2.4. 2.2 removed `--force` (each command now names what it allows, e.g.
 // `--overwrite`, `--allow-expired`) and `--[no-]external-symlinks`, so neither
 // may appear here.
 const FLAGS = new Set([
@@ -55,6 +57,11 @@ const FLAGS = new Set([
   "--pq",
   "--no-pq",
   "--yes",
+  "--store",
+  "--pipe-to",
+  "--upgrade",
+  "--dry-run",
+  "--all",
 ]);
 
 // Flags 2.2 removed; a command using one fails with an unknown-flag error.
@@ -130,7 +137,7 @@ describe("sopsy commands shown in the What's new and team sections", () => {
   });
 });
 
-describe("What's new in 2.3", () => {
+describe("What's new", () => {
   it("has a title, body and at least one command per card", () => {
     expect(whatsNew.length).toBeGreaterThan(0);
     for (const n of whatsNew) {
@@ -145,23 +152,45 @@ describe("What's new in 2.3", () => {
     expect(new Set(tags).size).toBe(tags.length);
   });
 
-  it("keeps every 2.0 card first, in order", () => {
-    expect(whatsNew.slice(0, CARDS_2_0.length).map((n) => n.tag)).toEqual(
-      CARDS_2_0,
-    );
+  it("has the 2.0 cards first, then two groups of later ones", () => {
+    expect(whatsNewGroups.map((g) => g.title)).toEqual([
+      "Key stores, and secrets without files",
+      "Keys and security",
+      "Tools and projects",
+    ]);
+    expect(whatsNewGroups[0].items.map((n) => n.tag)).toEqual(CARDS_2_0);
   });
 
-  it("tags every appended card with its 2.1, 2.2 or 2.3 version", () => {
-    const appended = whatsNew.slice(CARDS_2_0.length);
-    expect(appended.length).toBeGreaterThan(0);
-    for (const n of appended) expect(n.tag).toMatch(/^2\.[123] · /);
+  it("covers releases up to the site's version", () => {
+    const latest = SOPSY_VERSION.split(".").slice(0, 2).join(".");
+    for (const g of whatsNewGroups.slice(1)) {
+      expect(g.span).toBe(`2.0 → ${latest}`);
+      expect(g.items[0].tag).toStartWith(`${latest} · `);
+    }
   });
 
-  it("lists the appended cards newest release first", () => {
-    const versions = whatsNew
-      .slice(CARDS_2_0.length)
-      .map((n) => Number(/^2\.(\d+) · /.exec(n.tag)![1]));
-    expect(versions).toEqual([...versions].sort((a, b) => b - a));
+  it("tags every later card with its version, newest first", () => {
+    for (const g of whatsNewGroups.slice(1)) {
+      const versions = g.items.map((n) => {
+        expect(n.tag).toMatch(/^2\.[1234] · /);
+        return Number(/^2\.(\d+) · /.exec(n.tag)![1]);
+      });
+      expect(versions).toEqual([...versions].sort((a, b) => b - a));
+    }
+  });
+
+  it("tells users what to do when upgrading to 2.4", () => {
+    const upgrade = whatsNew.find((n) => n.tag === "2.4 · upgrading");
+    if (!upgrade) throw new Error('no "2.4 · upgrading" card');
+    for (const needle of [
+      "--pipe-to",
+      "--overwrite",
+      "--store file",
+      "SOPSY_ASSUME_YES",
+      "--store keychain",
+    ]) {
+      expect(upgrade.body).toContain(needle);
+    }
   });
 
   it("tells users what to do when upgrading to 2.3", () => {
@@ -179,15 +208,17 @@ describe("What's new in 2.3", () => {
   });
 
   it("does not overclaim what post-quantum keys protect", () => {
-    // Hardware keys stay classic, and a file is as strong as its weakest
-    // recipient; the card must say both.
+    // A file is as strong as its weakest recipient, and a YubiKey keeps only
+    // half of its post-quantum key to itself; the cards must say so.
     const pq = whatsNew.find((n) => n.tag === "2.3 · post-quantum")!;
     expect(pq.body).toContain("weakest recipient");
-    expect(pq.body).toContain("YubiKey keys stay classic");
+    expect(pq.body).toContain("YubiKey keys were still classic in 2.3");
+    const hardware = whatsNew.find((n) => n.tag === "2.4 · hardware keys")!;
+    expect(hardware.body).toContain("only its P-256 half never leaves");
   });
 
-  it("fills the two-column grid evenly", () => {
-    expect(whatsNew.length % 2).toBe(0);
+  it("fills each two-column grid evenly", () => {
+    for (const g of whatsNewGroups) expect(g.items.length % 2).toBe(0);
   });
 
   it("tells users what to do when upgrading to 2.2", () => {
@@ -205,7 +236,7 @@ describe("What's new in 2.3", () => {
     }
   });
 
-  it("covers the headline 2.0 and 2.3 commands", () => {
+  it("covers the headline commands", () => {
     const all = whatsNew.flatMap((n) => n.cmds.map(oneLineCommand)).join("\n");
     for (const needle of [
       "--allow-stores",
@@ -218,6 +249,10 @@ describe("What's new in 2.3", () => {
       "sopsy enclave",
       "sopsy dotenv decrypt",
       "sopsy dotenv run",
+      "sopsy recipient ci --pipe-to",
+      "sopsy keys restore",
+      "sopsy doctor --all",
+      "sopsy deps --upgrade",
     ]) {
       expect(all).toContain(needle);
     }
@@ -248,7 +283,7 @@ describe("Team scenarios", () => {
   });
 
   it("shows every policy outcome for Dennis", () => {
-    expect(dennisPolicy.map((r) => r.tone)).toEqual(["refused", "ok", "warn"]);
+    expect(dennisPolicy.map((r) => r.tone)).toEqual(["refused", "ok", "ok"]);
     for (const r of dennisPolicy) expect(r.cmd).toContain("Dennis Ritchie");
   });
 });
@@ -262,6 +297,23 @@ describe("site copy", () => {
       if (path.endsWith("Footer.astro")) continue;
       const text = await Bun.file(root + path).text();
       for (const re of FORBIDDEN) expect(text).not.toMatch(re);
+    }
+  });
+
+  it("never offers what 2.4 removed", async () => {
+    // The plaintext `file` store; `recipient ci` lost -o and --overwrite. The
+    // upgrading card alone may name them, to say that they are gone.
+    const glob = new Bun.Glob("src/{data,components,layouts}/**/*.{ts,astro}");
+    const root = new URL("..", import.meta.url).pathname;
+    for await (const path of glob.scan(root)) {
+      const text = (await Bun.file(root + path).text()).replace(
+        /body: "Upgrade everyone who approves.*/,
+        "",
+      );
+      expect(text).not.toMatch(/(-s|--store) file\b/);
+      expect(text).not.toMatch(/keychain(<\/code>)?\|file\b/);
+      expect(text).not.toMatch(/recipient ci (-o|--output|--overwrite)/);
+      expect(text).not.toContain("plaintext-key-file");
     }
   });
 

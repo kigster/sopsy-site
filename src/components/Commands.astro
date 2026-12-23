@@ -4,19 +4,19 @@ const cmds = [
     kw: "sopsy",
     name: "init",
     sub: "[-A stores] [-s store]",
-    p: "Bootstrap an encrypted repository: install missing tools (<code>--skip-deps</code> to skip), record which key stores members may use (<code>--allow-stores</code>, hardware only by default), make your key, write every config file, and set up the break-glass key (<code>--no-emergency-keys</code> to skip). Software and break-glass keys are post-quantum when sops 3.12.0+ and age 1.3.0+ are installed (<code>--no-pq</code> for classic). Idempotent — keeps existing files unless <code>--overwrite</code>.",
+    p: "Bootstrap an encrypted repository: install missing tools (<code>--skip-deps</code> to skip), record which key stores members may use (<code>--allow-stores</code>, hardware only by default), make your key, write every config file, and set up the break-glass key (<code>--no-emergency-keys</code> to skip). New keys are post-quantum where your tools allow it (<code>--no-pq</code> for classic). Run again, it keeps members and settings and only puts back missing files; <code>--overwrite</code> starts over, after listing what is lost.",
   },
   {
     kw: "sopsy",
     name: "doctor",
-    sub: "",
-    p: "Print a grouped health report — system, tools, repository, recipients — and always exit 0. It says whether your sops reads post-quantum keys (3.12.0 or newer), and never upgrades it. Repairs a stale <code>.sopsy.sha</code> checksum (its only write). Safe to paste into a bug report.",
+    sub: "[--all]",
+    p: "Print a grouped health report — system, tools, repository, recipients — and always exit 0. It says whether your sops reads post-quantum keys (3.12.0 or newer), and never upgrades it. Repairs a stale <code>.sopsy.sha</code> checksum (its only write). It also says whether anyone could still open the project if this machine were lost. Safe to paste into a bug report, except with <code>--all</code>, which lists your other projects by name.",
   },
   {
     kw: "sopsy",
     name: "join",
     sub: "<name> [-s store] [-t]",
-    p: "Self-service onboarding (alias: <code>request-access</code>): generate your key in any store the repository allows (<code>-s enclave|yubikey|keychain|file</code>) and record a <code>pending</code> request in <code>.sopsy.yml</code>. Commit, open a PR, and ask any member to approve. Pass <code>-t</code> / <code>--without-touch-id</code> to mint the key with no presence gate — handy for <code>direnv</code> and many-window workflows.",
+    p: "Self-service onboarding (alias: <code>request-access</code>): generate your key in any store the repository allows (<code>-s enclave|yubikey|keychain|1password</code>) and record a <code>pending</code> request in <code>.sopsy.yml</code>. Commit, open a PR, and ask any member to approve. Pass <code>-t</code> / <code>--without-touch-id</code> to mint the key with no presence gate — handy for <code>direnv</code> and many-window workflows.",
   },
   {
     kw: "sopsy",
@@ -34,7 +34,7 @@ const cmds = [
     kw: "sopsy",
     name: "recipient",
     sub: "add · remove · list · keygen · rotate · break-glass · ci",
-    p: "Manage who can decrypt. add/remove keep <code>.sopsy.yml</code> and <code>.sops.yaml</code> in sync and re-key secrets; <code>list</code> prints every member with their approval provenance; <code>rotate</code> swaps your key under the same name (<code>--new-data-key</code> also replaces the data key); <code>break-glass</code> and <code>ci</code> run guided portable-key ceremonies; <code>keygen</code> mints a key in any store without registering it. New software and portable keys are post-quantum; <code>--no-pq</code> makes a classic one.",
+    p: "Manage who can decrypt. add/remove keep <code>.sopsy.yml</code> and <code>.sops.yaml</code> in sync and re-key secrets; <code>list</code> prints every member with their approval provenance; <code>rotate</code> swaps your key under the same name (<code>--new-data-key</code> also replaces the data key); <code>break-glass</code> runs the ceremony for an offline emergency key; <code>ci --pipe-to</code> sends a new CI key straight to your secret store; <code>keygen</code> mints a key in any store without registering it. New keys are post-quantum by default; <code>--no-pq</code> makes a classic one.",
   },
   {
     kw: "sopsy",
@@ -74,6 +74,12 @@ const cmds = [
   },
   {
     kw: "sopsy",
+    name: "keys restore",
+    sub: "[backup] [-n]",
+    p: "Restore your <code>keys.txt</code> from one of the dated copies sopsy saves before each change. With no argument it lists them. It adds what is missing, shows every change first and asks; <code>-n</code> only shows. A backup restores the reference to a hardware key, so it works only with the same Mac or YubiKey.",
+  },
+  {
+    kw: "sopsy",
     name: "yubikey · enclave",
     sub: "<plugin args>",
     p: "Run <code>age-plugin-yubikey</code> or <code>age-plugin-se</code> with your arguments, passed through unchanged. <code>sopsy yubikey --list</code> shows every key on your YubiKey: slot, PIN and touch policy.",
@@ -93,8 +99,8 @@ const cmds = [
   {
     kw: "sopsy",
     name: "deps",
-    sub: "[--check] [--dry-run]",
-    p: "Install the external tools (<code>sops</code>, <code>age</code>, <code>age-plugin-se</code>, <code>age-plugin-yubikey</code>, <code>ykman</code>) with Homebrew. Probes first, installs only what is missing, and offers <code>brew upgrade sops</code> for a sops older than 3.12.0 (<code>--yes</code> upgrades without asking). The remedy that pairs with doctor: <code>--check</code> fails CI if anything is absent, <code>--dry-run</code> previews the brew commands.",
+    sub: "[--upgrade] [--check] [--dry-run]",
+    p: "Install the external tools (<code>sops</code>, <code>age</code>, <code>age-plugin-se</code>, <code>age-plugin-yubikey</code>, <code>ykman</code>) with Homebrew, or Cargo for <code>age-plugin-yubikey</code>. Probes first, installs only what is missing, and offers to upgrade a tool too old for the keys sopsy makes (<code>--yes</code> upgrades without asking). <code>--upgrade</code> brings every tool to its latest release. The remedy that pairs with doctor: <code>--check</code> fails CI if anything is absent or too old for this repository's keys, <code>--dry-run</code> previews the commands.",
   },
   {
     kw: "sopsy",

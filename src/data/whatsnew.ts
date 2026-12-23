@@ -1,10 +1,14 @@
-// "What's new in 2.3" cards: the 2.0 cards first, then the 2.3, 2.2 and 2.1
-// ones, newest release first, each tagged with its version. Every command
-// shown uses a subcommand and flags from the sopsy README; tests/data.test.ts
-// checks them against allow-lists taken from it.
+// The "What's new" cards in three groups: 1.0 to 2.0, then 2.0 to the latest
+// version, split by subject. The last two run newest release first, and each
+// of their cards is tagged with its version. Every command shown uses a
+// subcommand and flags from the sopsy docs; tests/data.test.ts checks them
+// against allow-lists taken from there.
 import { wrapCommand } from "../command";
 import { routeHref } from "../routes";
 import { POST_QUANTUM_ID } from "./postquantum";
+
+const BREAKING_CHANGES_URL =
+  "https://github.com/kigster/sopsy#latest-release-backwards-compatibility";
 
 export interface WhatsNewItem {
   icon: string;
@@ -18,12 +22,21 @@ export interface WhatsNewItem {
   more?: { href: string; label: string };
 }
 
-export const whatsNew: WhatsNewItem[] = [
+export interface WhatsNewGroup {
+  /** Heading id, for links: /new/#<id> */
+  id: string;
+  /** The releases the group covers. */
+  span: string;
+  title: string;
+  items: WhatsNewItem[];
+}
+
+const since1: WhatsNewItem[] = [
   {
     icon: "🗝️",
     tag: "key stores",
-    title: "Four key stores, and a policy for the repo",
-    body: "Your key lives in the Secure Enclave (on-chip), a YubiKey (external hardware), the OS keychain or a plaintext file. <code>init</code> records which stores members may use, hardware only by default, and <code>--store auto</code> picks the strongest one your machine has. Hardware always comes before software, whatever order the list is in.",
+    title: "Your choice of key store, and a policy for the repo",
+    body: "Your key lives in the Secure Enclave (on-chip), a YubiKey (external hardware) or the OS keychain. <code>init</code> records which stores members may use, hardware only by default, and <code>--store auto</code> picks the strongest one your machine has. Hardware always comes before software, whatever order the list is in.",
     cmds: [wrapCommand("sopsy init", "--allow-stores yubikey,enclave")],
   },
   {
@@ -87,6 +100,127 @@ export const whatsNew: WhatsNewItem[] = [
     body: "<code>sopsy yubikey</code> and <code>sopsy enclave</code> pass your arguments straight to <code>age-plugin-yubikey</code> and <code>age-plugin-se</code>, so you never need to remember the plugin's name.",
     cmds: ["sopsy yubikey --list", "sopsy enclave --help"],
   },
+];
+
+const keysAndSecurity: WhatsNewItem[] = [
+  {
+    icon: "⚛️",
+    tag: "2.4 · hardware keys",
+    title: "Quantum-safe hardware keys",
+    body: "New Secure Enclave and YubiKey keys are now hybrid ML-KEM-768 + P-256 (<code>age1tagpq1…</code>) by default. The Enclave needs macOS 26 and <code>age-plugin-se</code> 0.3.0, and keeps both halves inside the chip. A YubiKey needs <code>age-plugin-yubikey</code> 0.6.0; only its P-256 half never leaves the device. Everyone who encrypts to such a key needs <code>age-plugin-tagpq</code>, which comes with age 1.4.0. Your existing keys keep working until you rotate them.",
+    cmds: ["sopsy recipient rotate -s enclave"],
+    more: {
+      href: `${routeHref("security")}#${POST_QUANTUM_ID}`,
+      label: "What each key type protects →",
+    },
+  },
+  {
+    icon: "🔏",
+    tag: "2.4 · 1password",
+    title: "Keep your key in 1Password",
+    body: "<code>--store 1password</code> saves your key in your own 1Password vault. When you decrypt, you approve it in 1Password. sopsy refuses a shared vault unless you insist, because everyone in it could decrypt as you. It is a software key, so <code>--store auto</code> never picks it. Every member of a repository that uses it needs sopsy 2.4. This store is new and has not been tried on a real 1Password account yet.",
+    cmds: [wrapCommand('sopsy join "Alan Turing"', "--store 1password")],
+  },
+  {
+    icon: "🚫",
+    tag: "2.4 · member keys",
+    title: "Your key is never saved in plaintext",
+    body: "The plaintext <code>file</code> store is gone. A member key lives in hardware, the OS keychain or 1Password, and sopsy makes none on a machine that has none of them. A key you already have in <code>keys.txt</code> still decrypts: <code>sopsy doctor</code> points it out, and <code>sopsy recipient rotate</code> replaces it.",
+    cmds: ["sopsy doctor", "sopsy recipient rotate"],
+  },
+  {
+    icon: "🤖",
+    tag: "2.4 · ci key",
+    title: "CI keys that never touch the disk",
+    body: "<code>sopsy recipient ci</code> hands the private key straight to the command that stores it, on standard input. Without <code>--pipe-to</code> it shows the key once at a terminal and clears it when you press ENTER. The key is registered only after it was stored, so a failed upload changes nothing.",
+    cmds: [
+      wrapCommand(
+        "sopsy recipient ci --pipe-to",
+        "'gh secret set SOPS_AGE_KEY'",
+      ),
+    ],
+  },
+  {
+    icon: "💾",
+    tag: "2.4 · backups",
+    title: "Backups for your keys file",
+    body: "A Secure Enclave key can be used only through its line in <code>keys.txt</code>. sopsy now saves a dated copy before each change and keeps the newest 20, without any plaintext private key. <code>sopsy keys restore</code> lists them and puts back what is missing. If one line is damaged, sopsy still decrypts with the others. A backup restores the reference, not the key: it works only with the same Mac or YubiKey.",
+    cmds: ["sopsy keys restore"],
+  },
+  {
+    icon: "🍏",
+    tag: "2.4 · secure enclave",
+    title: "Never slides past a usable Enclave",
+    body: "On a Mac that has a Secure Enclave but not <code>age-plugin-se</code>, <code>--store auto</code> no longer settles for the keychain. At a terminal sopsy offers to install the plugin where Homebrew has it; otherwise it stops before making a key and says what to install. To use the keychain on purpose, name it.",
+    cmds: ['sopsy join "Grace Hopper" -s keychain'],
+  },
+  {
+    icon: "⚛️",
+    tag: "2.3 · post-quantum",
+    title: "Post-quantum keys by default",
+    body: "New <code>keychain</code>, break-glass and CI keys are hybrid ML-KEM-768 + X25519 (<code>age1pq1…</code>) when sops 3.12.0+ and age 1.3.0+ are installed, and classic with a warning otherwise. They guard against ciphertext recorded today and broken by a quantum computer later. Every member then needs sops 3.12.0 or newer; <code>--no-pq</code> makes a classic key while your team catches up. Classic and post-quantum recipients mix in one repository, and nothing is migrated. A file is only as strong as its weakest recipient: Secure Enclave and YubiKey keys were still classic in 2.3; 2.4 changes that.",
+    cmds: [
+      "sopsy recipient keygen -s keychain --pq",
+      "sopsy recipient ci --no-pq",
+    ],
+    more: {
+      href: `${routeHref("security")}#${POST_QUANTUM_ID}`,
+      label: "How post-quantum keys protect your secrets →",
+    },
+  },
+  {
+    icon: "🔗",
+    tag: "2.2 · real files",
+    title: "Real files only, never a symlink",
+    body: "A symlink in a shared repository could send your decrypted <code>.env</code> somewhere else, or slip a file from outside the project into a commit. sopsy now refuses a link instead of following it, and names the link and its target so the fix is obvious. It never writes a config file through a link either. Your keys file and a <code>~/.sops.yaml</code> from your dotfiles may still be links.",
+    cmds: ["sopsy decrypt .env.encrypted -w"],
+  },
+  {
+    icon: "🚦",
+    tag: "2.2 · check",
+    title: "A stricter CI gate",
+    body: "<code>sopsy check</code> now runs nine invariants, still without a key. It judges every <code>*.encrypted</code> file git tracks, at any depth, and fails one that no creation rule covers. It also fails a plaintext <code>.bak</code> backup that got committed, with the <code>git rm --cached</code> that fixes it, and a symlinked encrypted file. Files with non-ASCII names are no longer missed.",
+    cmds: [wrapCommand("sopsy check &&", 'echo "secrets hygiene: OK"')],
+  },
+  {
+    icon: "🗂️",
+    tag: "2.1 · re-keying",
+    title: "Re-keying finds every file",
+    body: "Adding, removing or rotating a recipient, approving a member and <code>rotate-data-key</code> follow your <code>.sops.yaml</code> creation rules over the files git lists, so nested secrets are re-keyed too. The rules match the way sops reads them. When sopsy cannot follow them, <code>add</code> and <code>approve</code> warn, while <code>remove</code>, <code>rotate</code> and <code>rotate-data-key</code> stop before changing anything, unless you pass <code>-y</code> to re-key only the glob matches.",
+    cmds: ['sopsy recipient remove "Alan Turing"'],
+  },
+];
+
+const toolsAndProjects: WhatsNewItem[] = [
+  {
+    icon: "🩺",
+    tag: "2.4 · doctor",
+    title: "Which projects would you lose with your Mac?",
+    body: "<code>sopsy doctor</code> now says whether anyone could still open this project if your machine were lost, and how to fix it if not. sopsy also keeps a list, on your machine only, of the projects you use it in. <code>--all</code> checks each of them by name, so keep that output out of public bug reports. <code>SOPSY_REMEMBER_PROJECTS=0</code> turns the list off.",
+    cmds: ["sopsy doctor", "sopsy doctor --all"],
+  },
+  {
+    icon: "🧰",
+    tag: "2.4 · deps",
+    title: "Old tools, upgraded for you",
+    body: "When a tool is too old for the key at hand, sopsy offers to upgrade it with Homebrew or Cargo, whichever installed it. <code>sopsy deps --upgrade</code> brings every tool to its latest release without asking. What sopsy installs or upgrades is recorded in <code>deps-manifest.csv</code>, in <code>~/.config/sopsy</code>.",
+    cmds: ["sopsy deps --upgrade", "sopsy deps --upgrade --dry-run"],
+  },
+  {
+    icon: "🛟",
+    tag: "2.4 · init",
+    title: "Run init twice, lose nothing",
+    body: "A second <code>sopsy init</code> keeps every member and setting, and only puts back a missing file. It makes no key and admits nobody: that is what <code>join</code> and <code>recipient rotate</code> are for. <code>--overwrite</code> still starts over, but first lists what will be lost and asks.",
+    cmds: ["sopsy init"],
+  },
+  {
+    icon: "⬆️",
+    tag: "2.4 · upgrading",
+    title: "Upgrading to 2.4",
+    body: "Upgrade everyone who approves members first: sopsy 2.3 refuses the new hardware keys. In scripts, <code>recipient ci</code> needs <code>--pipe-to</code> and no longer takes <code>-o</code> or <code>--overwrite</code>, <code>init --overwrite</code> needs <code>-y</code>, and <code>--store file</code> is an error. <code>-y</code> and <code>SOPSY_ASSUME_YES</code> now also agree to upgrading <code>age</code> and <code>age-plugin-yubikey</code>. Some Macs and CI runners need <code>--store keychain</code> where <code>auto</code> used to pick it.",
+    cmds: ["sopsy deps --upgrade", "sopsy doctor"],
+    more: { href: BREAKING_CHANGES_URL, label: "All breaking changes →" },
+  },
   {
     icon: "🌱",
     tag: "2.3 · dotenv",
@@ -105,17 +239,6 @@ export const whatsNew: WhatsNewItem[] = [
     cmds: [wrapCommand("sopsy dotenv run --", `'psql "$DATABASE_URL"'`)],
   },
   {
-    icon: "⚛️",
-    tag: "2.3 · post-quantum",
-    title: "Post-quantum keys by default",
-    body: "New <code>keychain</code>, <code>file</code>, break-glass and CI keys are hybrid ML-KEM-768 + X25519 (<code>age1pq1…</code>) when sops 3.12.0+ and age 1.3.0+ are installed, and classic with a warning otherwise. They guard against ciphertext recorded today and broken by a quantum computer later. Every member then needs sops 3.12.0 or newer; <code>--no-pq</code> makes a classic key while your team catches up. Classic and post-quantum recipients mix in one repository, and nothing is migrated. A file is only as strong as its weakest recipient: Secure Enclave and YubiKey keys stay classic, made by their own plugins.",
-    cmds: ["sopsy recipient keygen -s file --pq", "sopsy recipient ci --no-pq"],
-    more: {
-      href: `${routeHref("security")}#${POST_QUANTUM_ID}`,
-      label: "How post-quantum keys protect your secrets →",
-    },
-  },
-  {
     icon: "⬆️",
     tag: "2.3 · upgrading",
     title: "Upgrading to 2.3",
@@ -123,35 +246,14 @@ export const whatsNew: WhatsNewItem[] = [
     cmds: ["sopsy deps --yes", "sopsy doctor"],
   },
   {
-    icon: "🔗",
-    tag: "2.2 · real files",
-    title: "Real files only, never a symlink",
-    body: "A symlink in a shared repository could send your decrypted <code>.env</code> somewhere else, or slip a file from outside the project into a commit. sopsy now refuses a link instead of following it, and names the link and its target so the fix is obvious. It never writes a config file through a link either. Your keys file and a <code>~/.sops.yaml</code> from your dotfiles may still be links.",
-    cmds: ["sopsy decrypt .env.encrypted -w"],
-  },
-  {
     icon: "⚠️",
     tag: "2.2 · upgrading",
     title: "Upgrading to 2.2",
-    body: "Replace each symlinked secret or config file with the real file. <code>--external-symlinks</code> is gone, and so is <code>--force</code>: each command now names what it allows, as <code>init --overwrite</code> or <code>--allow-ancestor-repo</code>, <code>approve --allow-expired</code>, and <code>--overwrite</code> for <code>recipient break-glass</code> and <code>recipient ci</code>. Then run <code>sopsy check</code> before you push: CI that passed on 2.1 can now fail.",
+    body: "Replace each symlinked secret or config file with the real file. <code>--external-symlinks</code> is gone, and so is <code>--force</code>: each command now names what it allows, as <code>init --overwrite</code> or <code>--allow-ancestor-repo</code>, <code>approve --allow-expired</code>, and <code>recipient break-glass --overwrite</code>. Then run <code>sopsy check</code> before you push: CI that passed on 2.1 can now fail.",
     cmds: [
       "sopsy check",
       wrapCommand('sopsy approve "Grace Hopper"', "--allow-expired"),
     ],
-  },
-  {
-    icon: "🚦",
-    tag: "2.2 · check",
-    title: "A stricter CI gate",
-    body: "<code>sopsy check</code> now runs nine invariants, still without a key. It judges every <code>*.encrypted</code> file git tracks, at any depth, and fails one that no creation rule covers. It also fails a plaintext <code>.bak</code> backup that got committed, with the <code>git rm --cached</code> that fixes it, and a symlinked encrypted file. Files with non-ASCII names are no longer missed.",
-    cmds: [wrapCommand("sopsy check &&", 'echo "secrets hygiene: OK"')],
-  },
-  {
-    icon: "🗂️",
-    tag: "2.1 · re-keying",
-    title: "Re-keying finds every file",
-    body: "Adding, removing or rotating a recipient, approving a member and <code>rotate-data-key</code> follow your <code>.sops.yaml</code> creation rules over the files git lists, so nested secrets are re-keyed too. The rules match the way sops reads them. When sopsy cannot follow them, <code>add</code> and <code>approve</code> warn, while <code>remove</code>, <code>rotate</code> and <code>rotate-data-key</code> stop before changing anything, unless you pass <code>-y</code> to re-key only the glob matches.",
-    cmds: ['sopsy recipient remove "Alan Turing"'],
   },
   {
     icon: "🛡️",
@@ -176,3 +278,26 @@ export const whatsNew: WhatsNewItem[] = [
     ],
   },
 ];
+
+export const whatsNewGroups: WhatsNewGroup[] = [
+  {
+    id: "new-2-0",
+    span: "1.0 → 2.0",
+    title: "Key stores, and secrets without files",
+    items: since1,
+  },
+  {
+    id: "new-keys",
+    span: "2.0 → 2.4",
+    title: "Keys and security",
+    items: keysAndSecurity,
+  },
+  {
+    id: "new-tools",
+    span: "2.0 → 2.4",
+    title: "Tools and projects",
+    items: toolsAndProjects,
+  },
+];
+
+export const whatsNew: WhatsNewItem[] = whatsNewGroups.flatMap((g) => g.items);

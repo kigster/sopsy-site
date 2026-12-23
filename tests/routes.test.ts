@@ -14,7 +14,7 @@ describe("docs routes", () => {
   it("are listed in page order with unique slugs", () => {
     expect(docRoutes.map((r) => r.label)).toEqual([
       "Start",
-      "New in 2.3",
+      "New in 2.4",
       "Overview",
       "Features",
       "Teams",
@@ -51,11 +51,11 @@ describe("docs routes", () => {
 });
 
 describe("nav layout", () => {
-  it("is Start, Demo, New in 2.3, a Guide menu, Security, Install", () => {
+  it("is Start, Demo, New in 2.4, a Guide menu, Security, Install", () => {
     expect(navItems.map((i) => i.label)).toEqual([
       "Start",
       "Demo",
-      "New in 2.3",
+      "New in 2.4",
       "Guide",
       "Security",
       "Install",

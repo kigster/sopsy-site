@@ -73,7 +73,7 @@ export interface PolicyRow {
   cmd: string;
   result: string;
   /** Visual tone of the result cell. */
-  tone: "refused" | "ok" | "warn";
+  tone: "refused" | "ok";
 }
 
 // What happens to Dennis under each policy Ada could have chosen.
@@ -94,10 +94,10 @@ export const dennisPolicy: PolicyRow[] = [
   },
   {
     policy: "-A any",
-    cmd: 'sopsy join "Dennis Ritchie" -s file',
+    cmd: 'sopsy join "Dennis Ritchie" -s 1password',
     result:
-      "His key is a plaintext file in keys.txt. Anyone who can read his home directory can decrypt every secret.",
-    tone: "warn",
+      "His key lives in his own 1Password vault, which asks him to approve its use. Every member then needs sopsy 2.4 or newer.",
+    tone: "ok",
   },
 ];
 

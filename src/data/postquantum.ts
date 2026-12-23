@@ -1,6 +1,6 @@
-// The post-quantum section on /security. Facts come from the sopsy 2.3 README
-// ("Post-quantum keys need sops 3.12.0") and
-// docs/decisions/decisions-on-post-quantum-keys.md.
+// The post-quantum section on /security. Facts come from sopsy's
+// docs/key-stores.md: the key types of the Secure Enclave and the YubiKey, and
+// "Post-quantum keys need sops 3.12.0".
 
 /** The page section's id, so What's new can link to it. */
 export const POST_QUANTUM_ID = "post-quantum";
@@ -21,13 +21,13 @@ export const pqPoints: PqPoint[] = [
   },
   {
     kbd: "the fix",
-    h: "Hybrid ML-KEM-768 + X25519",
-    p: "age's post-quantum keys combine ML-KEM-768 (NIST FIPS 203) with X25519, so an attacker has to break both. The public key, <code>age1pq1…</code>, is about 2,000 characters; the secret is <code>AGE-SECRET-KEY-PQ-1…</code>. age makes them from 1.3.0 on, and sops reads them from 3.12.0 on.",
+    h: "Two locks instead of one",
+    p: "A post-quantum key combines ML-KEM-768 (NIST FIPS 203) with a classic curve, so an attacker has to break both. Software and portable keys pair it with X25519 (<code>age1pq1…</code>), which needs age 1.3.0 and sops 3.12.0. Hardware keys pair it with P-256 (<code>age1tagpq1…</code>), and whoever encrypts to one needs <code>age-plugin-tagpq</code>, which comes with age 1.4.0.",
   },
   {
     kbd: "the catch",
     h: "As strong as the weakest recipient",
-    p: "An attacker needs only one wrap of the data key, so a file is post-quantum only when every recipient's key is. Secure Enclave and YubiKey keys are classic P-256 keys made by their own plugins, so a repository with hardware members still has classic wraps. That is the trade: hardware stops key theft today, and post-quantum keys protect against a future computer.",
+    p: "An attacker needs only one wrap of the data key, so a file is post-quantum only when every recipient's key is. A hardware key made before 2.4 stays classic P-256 until its owner rotates it. YubiKeys have a limit of their own: none does ML-KEM yet, so the seed of that half is stored on the device and can be read off it, with the PIN, or without one under the PIN policy <code>never</code>. Whoever copies it still needs the YubiKey itself, or a quantum computer that breaks P-256.",
   },
 ];
 
@@ -38,18 +38,18 @@ export interface PqKeyRow {
   tone: "ok" | "warn";
 }
 
-// Which keys sopsy 2.3 makes post-quantum by default.
+// Which keys sopsy 2.4 makes post-quantum by default. "warn": with a limit.
 export const pqKeys: PqKeyRow[] = [
   {
     key: "enclave",
     where: "Secure Enclave (age-plugin-se)",
-    type: "Classic P-256: the chip makes its own key type",
-    tone: "warn",
+    type: "Post-quantum on macOS 26 with age-plugin-se 0.3.0; both halves stay in the chip. Classic P-256 otherwise",
+    tone: "ok",
   },
   {
     key: "yubikey",
     where: "YubiKey PIV slot (age-plugin-yubikey)",
-    type: "Classic P-256: the YubiKey makes its own key type",
+    type: "Post-quantum with age-plugin-yubikey 0.6.0, but only the P-256 half never leaves the device. Classic P-256 with older plugins",
     tone: "warn",
   },
   {
@@ -59,8 +59,8 @@ export const pqKeys: PqKeyRow[] = [
     tone: "ok",
   },
   {
-    key: "file",
-    where: "Plaintext keys.txt (mode 0600)",
+    key: "1password",
+    where: "Your own 1Password vault",
     type: "Post-quantum by default",
     tone: "ok",
   },
@@ -88,16 +88,15 @@ export const pqFlags: PqFlagRow[] = [
   {
     flags: "Neither flag",
     result:
-      "Post-quantum when sops reads it (3.12.0+) and age makes it (1.3.0+); classic X25519 otherwise, with a warning naming the tool to upgrade.",
+      "Post-quantum when your tools, and for the Secure Enclave your macOS, can make it; classic otherwise. sopsy offers to upgrade a tool that is too old.",
   },
   {
     flags: "--pq",
-    result:
-      "Post-quantum, or an error naming what to upgrade. Refused with --store enclave or --store yubikey.",
+    result: "Post-quantum, or an error naming what is missing.",
   },
   {
     flags: "--no-pq",
     result:
-      "Classic X25519, which every sops reads: for a team whose members cannot upgrade sops yet.",
+      "Classic: X25519 for software and portable keys, P-256 in hardware. For a team whose members cannot upgrade their tools yet.",
   },
 ];

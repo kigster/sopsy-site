@@ -29,10 +29,11 @@ import { wrapCommand } from "../command";
             secret becomes <b>permanently undecryptable</b>. That's why <code
               class="mono amber">doctor</code
             > and <code class="mono amber">check</code> nag until one exists — and
-            sopsy refuses to remove the sole break-glass recipient. The same guided
-            ceremony powers <code class="mono amber">sopsy recipient ci</code> for
-            your pipeline — but the two keys must <b>never</b> be the same: offline/few-hands
-            and online/every-run are opposite threat models.
+            sopsy refuses to remove the sole break-glass recipient. Your pipeline
+            gets a key of its own from <code class="mono amber"
+              >sopsy recipient ci</code
+            >: the two keys must <b>never</b> be the same: offline/few-hands and online/every-run
+            are opposite threat models.
           </p>
         </div>
         <div>

@@ -115,7 +115,7 @@ const scenarios: Scenario[] = [
         kind: "key",
         lane: 1,
         label: "age1yubikey1… public key",
-        text: "Only the public recipient comes back. The private key never leaves the YubiKey.",
+        text: "Only the public recipient comes back. Nobody can decrypt as Grace without her YubiKey.",
       },
       {
         from: "sopsy",
@@ -305,7 +305,7 @@ const edges = scenarios.flatMap((sc) =>
 );
 
 const features = [
-  "sopsy 2.3",
+  "sopsy 2.4",
   "Secure Enclave",
   "YubiKey",
   "Keychain",
