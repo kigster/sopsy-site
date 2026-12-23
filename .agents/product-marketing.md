@@ -58,7 +58,7 @@
 - **Touch ID** to decrypt — biometric, not a shared passphrase.
 - **Self-service onboarding**: a newcomer runs `join`, any active member runs `approve` — no admin bottleneck, automatic re-keying.
 - **Break-glass** emergency key for recovery if devices are lost.
-- **CI gate** with seven hygiene invariants that fails the build on any plaintext leak.
+- **CI gate** with nine hygiene invariants that fails the build on any plaintext leak.
 - Built on **SOPS + age** — the encryption tools teams already trust; sopsy only removes the friction.
 
 **How we do it differently:** delightful, colorful, opinionated CLI that automates the fiddly parts of a proven crypto stack instead of inventing new crypto or running a service.
