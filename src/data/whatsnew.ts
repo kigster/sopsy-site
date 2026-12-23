@@ -109,7 +109,7 @@ const keysAndSecurity: WhatsNewItem[] = [
     icon: "⚛️",
     tag: "2.4 · hardware keys",
     title: "Post-quantum hardware keys",
-    body: "New Secure Enclave and YubiKey keys are now hybrid ML-KEM-768 + P-256 (<code>age1tagpq1…</code>) by default. The Enclave needs macOS 26 and <code>age-plugin-se</code> 0.3.0, and keeps both halves inside the chip. A YubiKey needs <code>age-plugin-yubikey</code> 0.6.0; only its P-256 half never leaves the device. Everyone who encrypts to such a key needs <code>age-plugin-tagpq</code>, which comes with age 1.4.0. Your existing keys keep working until you rotate them.",
+    body: "New Secure Enclave and YubiKey keys are now hybrid ML-KEM-768 + P-256 (<code>age1tagpq1…</code>) by default. The Enclave needs Apple Silicon with macOS 26 or newer and <code>age-plugin-se</code> 0.3.0, and keeps both halves inside the chip. A YubiKey needs <code>age-plugin-yubikey</code> 0.6.0; only its P-256 half never leaves the device. Everyone who encrypts to such a key needs <code>age-plugin-tagpq</code>, which comes with age 1.4.0. Your existing keys keep working until you rotate them.",
     cmds: ["sopsy recipient rotate -s enclave"],
     more: {
       href: `${routeHref("security")}#${POST_QUANTUM_ID}`,
@@ -220,8 +220,8 @@ const toolsAndProjects: WhatsNewItem[] = [
     icon: "⬆️",
     tag: "2.4 · upgrading",
     title: "Upgrading to 2.4",
-    body: "Before the first new hardware key joins, every member, and every CI job that encrypts or re-keys, must upgrade sopsy and run <code>sopsy deps</code>. Otherwise they can still decrypt, but not encrypt, approve or re-key. In scripts, <code>recipient ci</code> needs <code>--pipe-to</code> and no longer takes <code>-o</code> or <code>--overwrite</code>, <code>init --overwrite</code> needs <code>-y</code>, and <code>--store file</code> is an error. <code>recipient break-glass</code> waits for the word <code>stored</code>, so a script that piped in a newline must set <code>SOPSY_ASSUME_YES</code>. <code>-y</code> and <code>SOPSY_ASSUME_YES</code> now also agree to upgrading <code>age</code>, <code>age-plugin-yubikey</code> and <code>age-plugin-se</code>. Some Macs and CI runners need <code>--store keychain</code> where <code>auto</code> used to pick it. The <code>software</code> group in a repository's key policy now admits 1Password too; list <code>keychain</code> instead to keep it out.",
-    cmds: ["sopsy deps --upgrade", "sopsy doctor"],
+    body: "Before the first new hardware key joins, every member, and every CI job that encrypts or re-keys, must upgrade sopsy and run <code>sopsy deps</code>. Otherwise they can still decrypt, but not encrypt, approve or re-key. Then check your CI jobs and scripts. A <code>SOPSY_KEYS_FILE</code> that supplies no key now stops commands that decrypt. <code>recipient ci</code> needs <code>--pipe-to</code> and no longer takes <code>-o</code> or <code>--overwrite</code>. <code>init --overwrite</code> needs <code>-y</code>, and <code>--store file</code> is an error. <code>recipient break-glass</code> waits for the word <code>stored</code>, as <code>sopsy init</code> does when it makes emergency keys; a script that piped in a newline must set <code>SOPSY_ASSUME_YES</code>. That variable and <code>-y</code> now also upgrade <code>age</code>, <code>age-plugin-yubikey</code> and <code>age-plugin-se</code>. Where <code>--store auto</code> now stops on a Mac, install the Enclave plugin, or pass <code>--store keychain</code>. The <code>software</code> group now admits 1Password too; to keep members to the OS keychain, run <code>sopsy init --allow-stores keychain</code>.",
+    cmds: ["sopsy deps", "sopsy doctor"],
     more: { href: BREAKING_CHANGES_URL, label: "All breaking changes →" },
   },
   {

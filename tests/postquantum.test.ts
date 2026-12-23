@@ -24,8 +24,9 @@ describe("post-quantum section", () => {
   });
 
   it("says which keys are post-quantum, and the YubiKey's limit", () => {
-    // sopsy's docs/key-stores.md: the Enclave keeps both halves inside, from
-    // macOS 26 on; the ML-KEM seed of a YubiKey key can be read off the device.
+    // sopsy's docs/key-stores.md: the Enclave keeps both halves inside, on
+    // Apple Silicon with macOS 26 or newer; the ML-KEM seed of a
+    // YubiKey key can be read off the device.
     const byKey = Object.fromEntries(pqKeys.map((r) => [r.key, r]));
     expect(Object.keys(byKey).sort()).toEqual([
       "1password",
@@ -39,7 +40,9 @@ describe("post-quantum section", () => {
       expect(row.type).toContain("Post-quantum");
       expect(row.tone).toBe(row.key === "yubikey" ? "warn" : "ok");
     }
-    expect(byKey.enclave.type).toContain("macOS 26");
+    expect(byKey.enclave.type).toContain(
+      "Apple Silicon with macOS 26 or newer",
+    );
     expect(byKey.enclave.type).toContain("both halves stay in the chip");
     expect(byKey.yubikey.type).toContain("age-plugin-yubikey 0.6.0");
     expect(byKey.yubikey.type).toContain("only the P-256 half never leaves");

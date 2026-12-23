@@ -43,7 +43,7 @@ export const pqKeys: PqKeyRow[] = [
   {
     key: "enclave",
     where: "Secure Enclave (age-plugin-se)",
-    type: "Post-quantum on macOS 26 with age-plugin-se 0.3.0; both halves stay in the chip. Classic P-256 otherwise",
+    type: "Post-quantum on Apple Silicon with macOS 26 or newer and age-plugin-se 0.3.0; both halves stay in the chip. Classic P-256 otherwise",
     tone: "ok",
   },
   {

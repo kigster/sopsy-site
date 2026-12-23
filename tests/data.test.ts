@@ -198,6 +198,8 @@ describe("What's new", () => {
       "every CI job that encrypts or re-keys",
       "<code>sopsy deps</code>",
       "<code>stored</code>",
+      "SOPSY_KEYS_FILE",
+      "sopsy init --allow-stores keychain",
       "age-plugin-se",
     ]) {
       expect(upgrade.body).toContain(needle);
