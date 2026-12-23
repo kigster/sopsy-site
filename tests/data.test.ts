@@ -179,6 +179,12 @@ describe("What's new", () => {
     }
   });
 
+  it("says that rotating leaves the old plaintext key behind", () => {
+    const card = whatsNew.find((n) => n.tag === "2.4 · member keys")!;
+    expect(card.body).toContain("delete the old line yourself");
+    expect(card.body).toContain("still opens what is in Git history");
+  });
+
   it("tells users what to do when upgrading to 2.4", () => {
     const upgrade = whatsNew.find((n) => n.tag === "2.4 · upgrading");
     if (!upgrade) throw new Error('no "2.4 · upgrading" card');
@@ -188,6 +194,7 @@ describe("What's new", () => {
       "--store file",
       "SOPSY_ASSUME_YES",
       "--store keychain",
+      "<code>software</code>",
     ]) {
       expect(upgrade.body).toContain(needle);
     }

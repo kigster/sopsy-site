@@ -3,7 +3,7 @@ const features = [
   {
     icon: "🔐",
     title: "Hardware-backed identities",
-    body: "Your private key is made in hardware, and nobody can decrypt as you without that device: the Secure Enclave of an Apple Silicon Mac (Touch ID), which never lets any part of the key out, or a YubiKey PIV slot (PIN and a touch) on Intel Macs and Linux. Only the public recipient is ever shared.",
+    body: "Your private key is made in hardware, and nobody can decrypt as you without that device: the Secure Enclave of an Apple Silicon Mac (Touch ID), which never lets the key out in readable form, or a YubiKey PIV slot (PIN and a touch) on Intel Macs and Linux. Only the public recipient is ever shared.",
     span: "feature--xl",
     tag: "hardware",
   },
@@ -24,7 +24,7 @@ const features = [
   {
     icon: "🩺",
     title: "doctor health checks",
-    body: "macOS, Apple Silicon, Secure Enclave, Touch ID, YubiKey, every external tool, and repo health — a colorful report you can paste straight into an issue. It also says whether anyone could still open the project if your machine were lost. <code>sopsy deps</code> is the remedy: it installs whatever doctor found missing, <code>ykman</code> included, and <code>--upgrade</code> brings every tool up to date.",
+    body: "macOS, Apple Silicon, Secure Enclave, Touch ID, YubiKey, every external tool, and repo health — a colorful report you can paste straight into an issue. It also says, where it can tell, whether anyone could still open the project if your machine were lost. <code>sopsy deps</code> is the remedy: it installs whatever doctor found missing, <code>ykman</code> included, and <code>--upgrade</code> brings every tool up to date.",
     span: "feature--lg",
     tag: "diagnostics",
   },

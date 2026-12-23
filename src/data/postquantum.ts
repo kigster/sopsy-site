@@ -97,6 +97,6 @@ export const pqFlags: PqFlagRow[] = [
   {
     flags: "--no-pq",
     result:
-      "Classic: X25519 for software and portable keys, P-256 in hardware. For a team whose members cannot upgrade their tools yet.",
+      "Classic: X25519 for software and portable keys, P-256 in hardware. For a team whose members cannot upgrade their tools yet. A YubiKey has no such choice with age-plugin-yubikey 0.6.0: encrypting to its classic key needs age-plugin-tag, which comes with age 1.4.0.",
   },
 ];

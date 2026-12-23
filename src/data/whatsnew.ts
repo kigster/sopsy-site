@@ -7,6 +7,8 @@ import { wrapCommand } from "../command";
 import { routeHref } from "../routes";
 import { POST_QUANTUM_ID } from "./postquantum";
 
+const FILE_STORE_URL =
+  "https://github.com/kigster/sopsy/blob/main/docs/key-stores.md#moving-off-the-file-store";
 const BREAKING_CHANGES_URL =
   "https://github.com/kigster/sopsy#latest-release-backwards-compatibility";
 
@@ -106,7 +108,7 @@ const keysAndSecurity: WhatsNewItem[] = [
   {
     icon: "⚛️",
     tag: "2.4 · hardware keys",
-    title: "Quantum-safe hardware keys",
+    title: "Post-quantum hardware keys",
     body: "New Secure Enclave and YubiKey keys are now hybrid ML-KEM-768 + P-256 (<code>age1tagpq1…</code>) by default. The Enclave needs macOS 26 and <code>age-plugin-se</code> 0.3.0, and keeps both halves inside the chip. A YubiKey needs <code>age-plugin-yubikey</code> 0.6.0; only its P-256 half never leaves the device. Everyone who encrypts to such a key needs <code>age-plugin-tagpq</code>, which comes with age 1.4.0. Your existing keys keep working until you rotate them.",
     cmds: ["sopsy recipient rotate -s enclave"],
     more: {
@@ -125,14 +127,15 @@ const keysAndSecurity: WhatsNewItem[] = [
     icon: "🚫",
     tag: "2.4 · member keys",
     title: "Your key is never saved in plaintext",
-    body: "The plaintext <code>file</code> store is gone. A member key lives in hardware, the OS keychain or 1Password, and sopsy makes none on a machine that has none of them. A key you already have in <code>keys.txt</code> still decrypts: <code>sopsy doctor</code> points it out, and <code>sopsy recipient rotate</code> replaces it.",
+    body: "The plaintext <code>file</code> store is gone. A member key lives in hardware, the OS keychain or 1Password, and sopsy makes none on a machine that has none of them. A key you already have in <code>keys.txt</code> still decrypts: <code>sopsy doctor</code> points it out, and <code>sopsy recipient rotate</code> makes you a new one. Then delete the old line yourself, once no branch or other repository needs it. The old key still opens what is in Git history, so change the secret values if others could have read it.",
     cmds: ["sopsy doctor", "sopsy recipient rotate"],
+    more: { href: FILE_STORE_URL, label: "Moving off the file store →" },
   },
   {
     icon: "🤖",
     tag: "2.4 · ci key",
     title: "CI keys that never touch the disk",
-    body: "<code>sopsy recipient ci</code> hands the private key straight to the command that stores it, on standard input. Without <code>--pipe-to</code> it shows the key once at a terminal and clears it when you press ENTER. The key is registered only after it was stored, so a failed upload changes nothing.",
+    body: "<code>sopsy recipient ci</code> hands the private key straight to the command that stores it, on standard input. Without <code>--pipe-to</code> it shows the key once at a terminal and clears it when you confirm that you stored it, but scrollback, tmux or a recording may still hold it. If the upload fails, no file in the repository changes. If re-keying fails after the upload, run it again: the new CI secret opens nothing yet.",
     cmds: [
       wrapCommand(
         "sopsy recipient ci --pipe-to",
@@ -196,7 +199,7 @@ const toolsAndProjects: WhatsNewItem[] = [
     icon: "🩺",
     tag: "2.4 · doctor",
     title: "Which projects would you lose with your Mac?",
-    body: "<code>sopsy doctor</code> now says whether anyone could still open this project if your machine were lost, and how to fix it if not. sopsy also keeps a list, on your machine only, of the projects you use it in. <code>--all</code> checks each of them by name, so keep that output out of public bug reports. <code>SOPSY_REMEMBER_PROJECTS=0</code> turns the list off.",
+    body: "<code>sopsy doctor</code> now says whether anyone could still open this project if your machine were lost, and how to fix it if not. Sometimes it cannot tell, for example when it does not know where a key is, and then it says so. sopsy also keeps a list, on your machine only, of the projects you use it in. <code>--all</code> checks each of them by name, so keep that output out of public bug reports. <code>SOPSY_REMEMBER_PROJECTS=0</code> turns the list off.",
     cmds: ["sopsy doctor", "sopsy doctor --all"],
   },
   {
@@ -217,7 +220,7 @@ const toolsAndProjects: WhatsNewItem[] = [
     icon: "⬆️",
     tag: "2.4 · upgrading",
     title: "Upgrading to 2.4",
-    body: "Upgrade everyone who approves members first: sopsy 2.3 refuses the new hardware keys. In scripts, <code>recipient ci</code> needs <code>--pipe-to</code> and no longer takes <code>-o</code> or <code>--overwrite</code>, <code>init --overwrite</code> needs <code>-y</code>, and <code>--store file</code> is an error. <code>-y</code> and <code>SOPSY_ASSUME_YES</code> now also agree to upgrading <code>age</code> and <code>age-plugin-yubikey</code>. Some Macs and CI runners need <code>--store keychain</code> where <code>auto</code> used to pick it.",
+    body: "Upgrade everyone who approves members first: sopsy 2.3 refuses the new hardware keys. In scripts, <code>recipient ci</code> needs <code>--pipe-to</code> and no longer takes <code>-o</code> or <code>--overwrite</code>, <code>init --overwrite</code> needs <code>-y</code>, and <code>--store file</code> is an error. <code>-y</code> and <code>SOPSY_ASSUME_YES</code> now also agree to upgrading <code>age</code> and <code>age-plugin-yubikey</code>. Some Macs and CI runners need <code>--store keychain</code> where <code>auto</code> used to pick it. The <code>software</code> group in a repository's key policy now admits 1Password too; list <code>keychain</code> instead to keep it out.",
     cmds: ["sopsy deps --upgrade", "sopsy doctor"],
     more: { href: BREAKING_CHANGES_URL, label: "All breaking changes →" },
   },

@@ -64,6 +64,8 @@ describe("post-quantum section", () => {
       "--pq",
       "--no-pq",
     ]);
+    // `--no-pq` does not spare a YubiKey team the newer age.
+    expect(pqFlags[2].result).toContain("A YubiKey has no such choice");
   });
 
   it("says how to recover from classic wraps left in Git history", async () => {

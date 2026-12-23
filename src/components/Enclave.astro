@@ -23,8 +23,8 @@ const points = [
     p: "Because the key is bound to one Mac or one YubiKey, a break-glass recipient is what keeps secrets recoverable if every hardware key is lost.",
   },
   {
-    h: "Ready for quantum computers.",
-    p: `New keys are post-quantum by default. On macOS 26 the Secure Enclave keeps both halves of the key, ML-KEM-768 and P-256, inside the chip. Of a YubiKey's post-quantum key, only the P-256 half never leaves the device: the ML-KEM seed can be read off it. Older hardware keys stay classic P-256 until you rotate them, and a file is only as strong as its weakest recipient. <a class="lime" href="#${POST_QUANTUM_ID}">How post-quantum keys work ↓</a>`,
+    h: "Ready for quantum computers, where the key allows it.",
+    p: `New keys are post-quantum by default, where your Mac and tools allow it. On macOS 26 the Secure Enclave keeps both halves of the key, ML-KEM-768 and P-256, inside the chip. Of a YubiKey's post-quantum key, only the P-256 half never leaves the device: the ML-KEM seed can be read off it. Older hardware keys stay classic P-256 until you rotate them, and a file is only as strong as its weakest recipient. <a class="lime" href="#${POST_QUANTUM_ID}">How post-quantum keys work ↓</a>`,
   },
 ];
 ---
