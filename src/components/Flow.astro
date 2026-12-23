@@ -37,15 +37,17 @@ const nodes = [
       <p class="section-lead">
         sopsy shells out to <strong>sops</strong>, which uses <strong
           >age</strong
-        > recipients drawn from
+        > recipients drawn from{" "}
         <code class="mono lime">.sops.yaml</code>. The primary path is dotenv: a
-        plaintext
+        plaintext{" "}
         <code class="mono">.env</code> becomes an encrypted <code class="mono"
           >.env.encrypted</code
         > that's safe to commit.
       </p>
       <p class="section-lead" style="margin-top:1.2rem;font-size:var(--step-0)">
-        Only encrypted files and public metadata belong in Git. The plaintext
+        Only encrypted files and public metadata belong in Git. The plaintext{
+          " "
+        }
         <code class="mono">.env</code> must always stay on your machine.
       </p>
     </div>

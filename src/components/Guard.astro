@@ -68,7 +68,7 @@ const hookCommand = wrapCommand(
     <p class="guard__foot" data-reveal>
       <span class="dot" aria-hidden="true"></span>
       <span
-        ><b>sopsy check</b> proves the sops workflow itself is correct;
+        ><b>sopsy check</b> proves the sops workflow itself is correct;{" "}
         <b>gitleaks</b> and <b>detect-secrets</b> read the content for secrets that
         never went through sops at all. What one heuristic misses, another catches
         — and because the pre-commit hook is advisory (<code class="mono"
