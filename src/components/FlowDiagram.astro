@@ -158,7 +158,7 @@ const scenarios: Scenario[] = [
     tab: "Encrypt .env",
     tabShort: "encrypt",
     title: "Encrypt .env into .env.encrypted",
-    commands: ["sopsy encrypt .env -o .env.encrypted"],
+    commands: ["sopsy encrypt -wO .env"],
     idle: ["yubikey", "enclave"],
     note: "No hardware needed: encryption uses public keys only.",
     steps: [
@@ -168,7 +168,7 @@ const scenarios: Scenario[] = [
         kind: "data",
         lane: -1,
         label: ".env (plaintext, local only)",
-        text: "sopsy reads the plaintext .env from your working copy. It is gitignored and never leaves your machine.",
+        text: "sopsy reads the plaintext .env from your working copy. It is gitignored. -w writes .env.encrypted next to it, -O replaces the one init made.",
       },
       {
         from: "repo",

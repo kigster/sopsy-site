@@ -158,3 +158,19 @@ describe("commands on the built pages", () => {
     }
   });
 });
+
+describe("the step after init", () => {
+  // `init` has written .env.encrypted already, and `-wO .env` says so shortly.
+  const longForm = /encrypt[\s\\]+\.env[\s\\]+-o[\s\\]+\.env\.encrypted/;
+  const words = (markup: string) => decode(markup.replace(/<[^>]*>/g, ""));
+
+  it("is never shown in the long form", async () => {
+    const found: string[] = [];
+    for await (const page of new Bun.Glob("**/*.html").scan(dist))
+      if (longForm.test(words(await Bun.file(dist + page).text())))
+        found.push(page);
+    const script = new URL("../docs/screencast/team.yml", import.meta.url);
+    if (longForm.test(await Bun.file(script).text())) found.push("team.yml");
+    expect(found).toEqual([]);
+  });
+});

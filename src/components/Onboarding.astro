@@ -107,8 +107,12 @@ const approver = [
           class="mono">.env</code
         >) and prints ready-to-paste commit and pull-request commands. The
         secrets themselves are written with the scriptable shorthand{" "}
-        <code class="mono lime">sopsy encrypt .env -o .env.encrypted</code> — no editor
-        required.</span
+        <code class="mono lime">sopsy encrypt -wO .env</code> — no editor required:
+        <code class="mono">-w</code> writes <code class="mono"
+          >.env.encrypted</code
+        > next to <code class="mono">.env</code>, and <code class="mono"
+          >-O</code
+        > replaces the one that <code class="mono">init</code> made.</span
       >
     </p>
   </div>

@@ -64,7 +64,7 @@ steps:
     expect: ["not-a-real-key"]
     hold: 0.5
   - who: grace
-    run: sopsy encrypt .env -o .env.encrypted -O
+    run: sopsy encrypt -wO .env
     expect: ["wrote ciphertext to .env.encrypted"]
     hold: 1
   - who: grace
