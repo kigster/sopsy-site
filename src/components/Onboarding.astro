@@ -11,7 +11,7 @@ const joiner = [
   { c: "prompt", t: 'sopsy join "Alan Turing" --git' },
   { c: "cmt", t: "# …trade the thumb for --without-touch-id" },
   { c: "key", t: "  ➜ pending request written to .sopsy.yml" },
-  { c: "ok", t: "  ✔ git add .sopsy.yml .sopsy.sha — staged for you" },
+  { c: "ok", t: "  ✓ git add .sopsy.yml .sopsy.sha — staged for you" },
   { c: "info", t: "  ◇ ready-to-paste commit + PR printed below ↓" },
   {
     c: "prompt",
@@ -31,13 +31,13 @@ const approver = [
   { c: "cmt", t: "# vouch out of band, then approve + stage with --git" },
   { c: "prompt", t: 'sopsy approve "Alan Turing" --git' },
   { c: "cmt", t: "# …or bare `sopsy approve` to triage every request" },
-  { c: "ok", t: "  ✔ re-keyed every secret for the new recipient" },
-  { c: "ok", t: "  ✔ staged the re-keyed files — commit + PR printed" },
+  { c: "ok", t: "  ✓ re-keyed every secret for the new recipient" },
+  { c: "ok", t: "  ✓ staged the re-keyed files — commit + PR printed" },
   {
     c: "prompt",
     t: wrapCommand('git commit -m "Approve Alan Turing" &&', "git push"),
   },
-  { c: "ok", t: "  ✔ merge the PR — Alan can now decrypt" },
+  { c: "ok", t: "  ✓ merge the PR — Alan can now decrypt" },
 ];
 ---
 

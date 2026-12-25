@@ -174,3 +174,17 @@ describe("the step after init", () => {
     expect(found).toEqual([]);
   });
 });
+
+describe("sopsy's output as the site shows it", () => {
+  // U+2714 is also an emoji; sopsy 2.4.2 prints U+2713. Only the card that
+  // tells of the change names the old sign.
+  it("marks success as sopsy does", async () => {
+    const found: string[] = [];
+    for await (const page of new Bun.Glob("**/*.html").scan(dist)) {
+      const html = await Bun.file(dist + page).text();
+      if (html.replaceAll("printed <code>\u2714</code>", "").includes("\u2714"))
+        found.push(page);
+    }
+    expect(found).toEqual([]);
+  });
+});
