@@ -83,20 +83,18 @@ describe("nav layout", () => {
     expect(slugs.sort()).toEqual(docRoutes.map((r) => r.slug).sort());
   });
 
-  it("points Demo at the recording tabs on /start", async () => {
+  it("points Demo at the recording on /start", async () => {
     const demo = navItems.find((i) => i.label === "Demo");
     expect(demo).toMatchObject({ kind: "link", slug: "start", hash: "demo" });
     const qs = await read("src/components/QuickStart.astro");
-    expect(qs).toMatch(/<div id="demo"[^>]*>[\s\S]*class="qs__tabs"/);
+    expect(qs).toMatch(/<div id="demo"[^>]*>[\s\S]*<video/);
   });
 
-  it("gives each recording tab a link that can be forwarded", async () => {
+  // Links to the two earlier demos were shared.
+  it("keeps the old demo anchors", async () => {
     const qs = await read("src/components/QuickStart.astro");
-    expect(qs).toContain('id: "enclave"');
-    expect(qs).toContain('id: "yubikey"');
-    expect(qs).toContain("id={`demo-${c.id}`}"); // → /start#demo-yubikey
-    expect(qs).toContain("history.replaceState(history.state");
-    expect(qs).toContain('window.addEventListener("hashchange"');
+    for (const id of ["demo-enclave", "demo-yubikey"])
+      expect(qs).toContain(`id="${id}"`);
   });
 });
 

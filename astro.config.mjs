@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import oldDemoAddresses from "./integrations/old-demo-addresses.mjs";
 
 // https://astro.build/config
 //
@@ -22,6 +23,7 @@ export default defineConfig({
   // Pages build to <slug>/index.html and the host 301s /new → /new/, so every
   // URL we emit (links, sitemap, og:url) uses the slash form. routeHref matches.
   trailingSlash: "always",
+  integrations: [oldDemoAddresses()],
   // Static, zero-JS-by-default marketing site. Sprinkle of vanilla JS only
   // where it earns its keep (copy buttons, scroll reveal).
   build: {

@@ -2412,43 +2412,18 @@ samp {
   transform: none;
 }
 
-/* Tabs above the demo recordings (one per sopsy version). */
-.qs__tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-.qs__tab {
-  font: 600 var(--step-0) / 1 var(--font-display);
-  color: var(--bone-dim);
-  background: var(--ink-2);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 0.7rem 1.2rem;
-  cursor: pointer;
-  transition:
-    color 0.2s,
-    border-color 0.2s,
-    background 0.2s;
-}
-.qs__tab:hover {
-  color: var(--bone);
-  border-color: var(--line-hot);
-}
-.qs__tab:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 3px;
-}
-.qs__tab[aria-selected="true"] {
-  color: var(--bone);
-  background: var(--ink-3);
-  border-color: var(--rust);
+/* Old links into the demo (#demo-yubikey) land where #demo does. */
+.qs__anchor {
+  display: block;
+  scroll-margin-top: 105px;
 }
 
-/* Full-width demo recording, one per tab panel. */
+/* The demo recording: a tall terminal, 910px wide natively, shown no larger
+   than that and small enough to fit a window. */
 .qs__cast {
   width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
   border: 2px solid var(--line);
   border-radius: 10px;
   background: var(--ink-1);
@@ -2460,15 +2435,16 @@ samp {
   border: 0;
   border-radius: inherit;
 }
-.qs__cast[hidden] {
-  display: none;
-}
-/* the GIFs are 1380px and 1302px wide natively; always fill the container (1298px max)
-   and keep shrinking with the viewport; height follows each GIF's own ratio */
-.qs__cast img {
+.qs__cast video {
   display: block;
   width: 100%;
   height: auto;
+}
+.qs__caption {
+  padding: 0.5rem 0.9rem;
+  font: 500 var(--step--1) / 1.4 var(--font-mono);
+  color: var(--bone);
+  opacity: 0.7;
 }
 .qs__cast-hint {
   font-family: var(--font-display);

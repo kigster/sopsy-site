@@ -1,4 +1,9 @@
 import { describe, it, expect } from "bun:test";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import oldDemoAddresses from "../integrations/old-demo-addresses.mjs";
 
 const read = (path: string) =>
   Bun.file(new URL(`../${path}`, import.meta.url)).text();
@@ -60,11 +65,67 @@ describe("guide dropdown", () => {
   });
 });
 
-describe("demo tabs", () => {
-  it("rebind after client-side navigation and restart the GIF", async () => {
-    const qs = await read("src/components/QuickStart.astro");
+describe("demo videos", () => {
+  const demos = (file: string) =>
+    Bun.file(new URL(`../public/demos/${file}`, import.meta.url));
+  const quickStart = () => read("src/components/QuickStart.astro");
+
+  it("say on the page that the hardware is simulated", async () => {
+    expect((await quickStart()).replace(/\s+/g, " ")).toContain(
+      "The hardware is simulated: the YubiKey, its <code>ykman</code> tool and the Mac's Secure Enclave are stand-ins.",
+    );
+  });
+
+  it("play by themselves, except with reduced motion", async () => {
+    const qs = await quickStart();
+    for (const attribute of ["muted", "loop", "playsinline"])
+      expect(qs).toMatch(new RegExp(`\\s${attribute}\\n`));
+    expect(qs).toContain("prefers-reduced-motion: reduce");
     expect(qs).toContain('document.addEventListener("astro:page-load", bind)');
-    expect(qs).toContain("URL.createObjectURL");
+  });
+
+  // The sopsy README and blog posts load these addresses.
+  it("keep their six addresses", async () => {
+    for (const name of ["diagram", "terminal"])
+      for (const kind of ["gif", "webp", "mp4"])
+        expect(await demos(`${name}.${kind}`).exists()).toBe(true);
+  });
+
+  it("are asked for anew with each release", async () => {
+    const qs = await quickStart();
+    for (const kind of ["mp4", "png"])
+      expect(qs).toContain(`/demos/terminal.${kind}?v=\${SOPSY_VERSION}`);
+  });
+
+  it("are copied to the old addresses by the build", async () => {
+    const dist = await mkdtemp(join(tmpdir(), "dist-"));
+    await cp(new URL("../public/demos", import.meta.url), join(dist, "demos"), {
+      recursive: true,
+    });
+    const hook = oldDemoAddresses().hooks["astro:build:done"]!;
+    await hook({ dir: pathToFileURL(`${dist}/`) } as Parameters<
+      typeof hook
+    >[0]);
+    for (const name of ["enclave", "yubikey"])
+      expect(await readFile(join(dist, `sopsy-demo-${name}.gif`))).toEqual(
+        await readFile(join(dist, "demos/terminal.gif")),
+      );
+    await rm(dist, { recursive: true });
+    expect(await read("astro.config.mjs")).toContain(
+      "integrations: [oldDemoAddresses()]",
+    );
+  });
+
+  it("have GIFs under 5 MB that loop for ever", async () => {
+    for (const name of ["diagram", "terminal"]) {
+      const gif = demos(`${name}.gif`);
+      expect(gif.size).toBeLessThan(5_000_000);
+      // The NETSCAPE loop block: a count of 0 is for ever.
+      const bytes = Buffer.from(await gif.arrayBuffer());
+      const block = bytes.indexOf("NETSCAPE2.0");
+      expect(block).toBeGreaterThan(0);
+      expect(bytes.readUInt16LE(block + 13)).toBe(0);
+    }
   });
 });
 
