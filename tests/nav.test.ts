@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -114,6 +114,25 @@ describe("demo videos", () => {
     expect(await read("astro.config.mjs")).toContain(
       "integrations: [oldDemoAddresses()]",
     );
+  });
+
+  it("can be missing while a first recording is made", async () => {
+    const dist = await mkdtemp(join(tmpdir(), "sopsy-dist-"));
+    const warned: string[] = [];
+    const build = () =>
+      (oldDemoAddresses().hooks["astro:build:done"] as any)({
+        dir: pathToFileURL(`${dist}/`),
+        logger: { warn: (message: string) => warned.push(message) },
+      });
+    try {
+      await build();
+      expect(warned).toHaveLength(2);
+      // Any other failure stops the build.
+      await mkdir(join(dist, "demos/terminal.gif"), { recursive: true });
+      await expect(build()).rejects.toThrow();
+    } finally {
+      await rm(dist, { recursive: true, force: true });
+    }
   });
 
   it("have GIFs under 2 MB that loop for ever", async () => {
