@@ -1,4 +1,5 @@
 ---
+import { HARDWARE_ID } from "../data/hardware";
 import { POST_QUANTUM_ID } from "../data/postquantum";
 
 const points = [
@@ -16,7 +17,7 @@ const points = [
   },
   {
     h: "No Secure Enclave? Use a YubiKey.",
-    p: 'On Linux, and on Intel Macs without a T2 chip, the key lives in a YubiKey PIV slot instead: a PIN once per session with <code class="mono lime">-c cached</code>, then a touch, which sopsy announces first. Up to 20 keys fit on one YubiKey. It must have PIV, as a YubiKey 5 does; a Security Key or a YubiKey Bio, FIDO Edition, cannot hold one.',
+    p: `On Linux, and on Intel Macs without a T2 chip, the key lives in a YubiKey PIV slot instead: a PIN once per session with <code class="mono lime">-c cached</code>, then a touch, which sopsy announces first. Up to 20 keys fit on one YubiKey. It must have PIV, as a YubiKey 5 does; a Security Key or a YubiKey Bio, FIDO Edition, cannot hold one. <a class="lime" href="#${HARDWARE_ID}">Compatible hardware ↓</a>`,
   },
   {
     h: "Lose the device, keep the repo.",

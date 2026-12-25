@@ -67,6 +67,13 @@ describe("nav layout", () => {
       "teams",
       "commands",
     ]);
+    expect(guide?.kind === "menu" && guide.sections).toEqual([
+      {
+        slug: "security",
+        hash: "compatible-hardware",
+        label: "Compatible hardware",
+      },
+    ]);
   });
 
   it("reaches every docs route exactly once", () => {

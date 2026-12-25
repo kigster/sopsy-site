@@ -1,5 +1,7 @@
 ---
 import Command from "./Command.astro";
+import { HARDWARE_ID } from "../data/hardware";
+import { routeHref } from "../routes";
 // The opening animated diagram: five components (two hardware keys, sopsy,
 // the Git repo, and the dev secrets) and three scenarios that rewire them.
 // Every edge is drawn from its source to its target, so the dash flow and the
@@ -319,6 +321,11 @@ const features = [
     <div class="fd__head" data-reveal>
       <ul class="fd__features">
         {features.map((feature) => <li>{feature}</li>)}
+        <li>
+          <a href={`${routeHref("security")}#${HARDWARE_ID}`}
+            >Compatible hardware →</a
+          >
+        </li>
       </ul>
       <h2 id="fd-title" class="fd__title">
         Dev Secrets and API keys live in Git. <em
@@ -829,6 +836,12 @@ const features = [
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--bone-2);
+  }
+  .fd__features a {
+    color: var(--lime);
+  }
+  .fd__features a:hover {
+    text-decoration: underline;
   }
   .fd__title {
     /* one line on a laptop, so the explanation below stays on screen */
