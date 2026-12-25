@@ -62,6 +62,7 @@ const FLAGS = new Set([
   "--upgrade",
   "--dry-run",
   "--all",
+  "--verbose",
 ]);
 
 // Flags 2.2 removed; a command using one fails with an unknown-flag error.

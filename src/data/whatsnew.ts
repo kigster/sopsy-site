@@ -196,6 +196,24 @@ const keysAndSecurity: WhatsNewItem[] = [
 
 const toolsAndProjects: WhatsNewItem[] = [
   {
+    icon: "🚪",
+    tag: "2.4 · no access",
+    title: "Why you can't open a file, in plain words",
+    body: "When none of your keys is on a file's list, sopsy now says so, names who can open it and gives the command to ask for access, instead of passing on the message from sops. It also says when your request to join is still waiting for approval, when the key listed under your user name is not on this machine, and when it cannot tell. Other errors from sops keep their words, with long public keys cut to their start. The exit code is unchanged, and <code>--verbose</code> shows the original message. New in 2.4.2.",
+    cmds: [
+      'sopsy join "Your Name"',
+      wrapCommand("sopsy decrypt .env.encrypted", "--verbose"),
+    ],
+  },
+  {
+    icon: "🔎",
+    tag: "2.4 · check marks",
+    title: "Success is now ✓",
+    body: "sopsy prints <code>✓</code> where it printed <code>✔</code>, which is also an emoji that some programs draw grey and too wide. A script that searches sopsy's output for the old sign has to look for the new one. New in 2.4.2.",
+    cmds: ["sopsy check", "sopsy doctor"],
+    more: { href: BREAKING_CHANGES_URL, label: "All breaking changes →" },
+  },
+  {
     icon: "🩺",
     tag: "2.4 · doctor",
     title: "Which projects would you lose with your Mac?",
