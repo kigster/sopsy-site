@@ -14,6 +14,7 @@ import QuickStart from "./components/QuickStart.astro";
 import CIGate from "./components/CIGate.astro";
 import Guard from "./components/Guard.astro";
 import BreakGlass from "./components/BreakGlass.astro";
+import CompatibleHardware from "./components/CompatibleHardware.astro";
 import PostQuantum from "./components/PostQuantum.astro";
 
 type Section = (props: Record<string, never>) => unknown;
@@ -24,7 +25,7 @@ export const sections: Record<string, Section[]> = {
   why: [Statement, WhySopsy],
   features: [Features, Flow, CIGate, Guard],
   teams: [Onboarding, Teams],
-  security: [Enclave, PostQuantum, BreakGlass],
+  security: [Enclave, CompatibleHardware, PostQuantum, BreakGlass],
   commands: [Commands],
   install: [Install],
 };

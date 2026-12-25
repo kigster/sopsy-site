@@ -68,6 +68,9 @@ const here = Astro.url.pathname.replace(/\/?$/, "/"); // routeHref form
                     {routeBySlug(s).label}
                   </a>
                 ))}
+                {item.sections?.map((s) => (
+                  <a href={`${routeHref(s.slug)}#${s.hash}`}>{s.label}</a>
+                ))}
               </div>
             </div>
           ),

@@ -14,7 +14,7 @@ describe("docs routes", () => {
   it("are listed in page order with unique slugs", () => {
     expect(docRoutes.map((r) => r.label)).toEqual([
       "Start",
-      "New in 2.3",
+      "New in 2.4",
       "Overview",
       "Features",
       "Teams",
@@ -51,11 +51,11 @@ describe("docs routes", () => {
 });
 
 describe("nav layout", () => {
-  it("is Start, Demo, New in 2.3, a Guide menu, Security, Install", () => {
+  it("is Start, Demo, New in 2.4, a Guide menu, Security, Install", () => {
     expect(navItems.map((i) => i.label)).toEqual([
       "Start",
       "Demo",
-      "New in 2.3",
+      "New in 2.4",
       "Guide",
       "Security",
       "Install",
@@ -67,6 +67,13 @@ describe("nav layout", () => {
       "teams",
       "commands",
     ]);
+    expect(guide?.kind === "menu" && guide.sections).toEqual([
+      {
+        slug: "security",
+        hash: "compatible-hardware",
+        label: "Compatible hardware",
+      },
+    ]);
   });
 
   it("reaches every docs route exactly once", () => {
@@ -76,20 +83,18 @@ describe("nav layout", () => {
     expect(slugs.sort()).toEqual(docRoutes.map((r) => r.slug).sort());
   });
 
-  it("points Demo at the recording tabs on /start", async () => {
+  it("points Demo at the recording on /start", async () => {
     const demo = navItems.find((i) => i.label === "Demo");
     expect(demo).toMatchObject({ kind: "link", slug: "start", hash: "demo" });
     const qs = await read("src/components/QuickStart.astro");
-    expect(qs).toMatch(/<div id="demo"[^>]*>[\s\S]*class="qs__tabs"/);
+    expect(qs).toMatch(/<div id="demo"[^>]*>[\s\S]*<video/);
   });
 
-  it("gives each recording tab a link that can be forwarded", async () => {
+  // Links to the two earlier demos were shared.
+  it("keeps the old demo anchors", async () => {
     const qs = await read("src/components/QuickStart.astro");
-    expect(qs).toContain('id: "enclave"');
-    expect(qs).toContain('id: "yubikey"');
-    expect(qs).toContain("id={`demo-${c.id}`}"); // → /start#demo-yubikey
-    expect(qs).toContain("history.replaceState(history.state");
-    expect(qs).toContain('window.addEventListener("hashchange"');
+    for (const id of ["demo-enclave", "demo-yubikey"])
+      expect(qs).toContain(`id="${id}"`);
   });
 });
 

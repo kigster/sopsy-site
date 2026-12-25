@@ -1,0 +1,49 @@
+---
+// A real table on a wide screen. On a phone each row becomes a block with its
+// column names inside, so nothing scrolls sideways. The roles keep it a table
+// for screen readers when CSS changes the display of its parts.
+import type { HardwareTable } from "../data/hardware";
+
+interface Props {
+  table: HardwareTable;
+}
+
+const { table } = Astro.props;
+---
+
+<div class="policy__table">
+  <table class="hw__table" role="table">
+    <caption class="sr-only">{table.caption}</caption>
+    <thead role="rowgroup">
+      <tr role="row">
+        {
+          table.columns.map((column) => (
+            <th scope="col" role="columnheader">
+              {column}
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {
+        table.rows.map((row) => (
+          <tr role="row">
+            <th scope="row" role="rowheader">
+              {row.name}
+            </th>
+            {row.cells.map((cell, i) => (
+              <td
+                role="cell"
+                data-label={table.columns[i + 1]}
+                class={cell.tone && `policy__result--${cell.tone}`}
+              >
+                {cell.text}
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

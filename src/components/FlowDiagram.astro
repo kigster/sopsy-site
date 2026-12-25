@@ -1,5 +1,7 @@
 ---
 import Command from "./Command.astro";
+import { HARDWARE_ID } from "../data/hardware";
+import { routeHref } from "../routes";
 // The opening animated diagram: five components (two hardware keys, sopsy,
 // the Git repo, and the dev secrets) and three scenarios that rewire them.
 // Every edge is drawn from its source to its target, so the dash flow and the
@@ -44,7 +46,7 @@ const joinSteps: Step[] = [
     to: "sopsy",
     kind: "key",
     lane: 1,
-    label: "age1se1… public key",
+    label: "age1tagpq1… public key",
     text: "Alan's public recipient comes back. His private key stays in the chip.",
   },
   {
@@ -107,15 +109,15 @@ const scenarios: Scenario[] = [
         kind: "key",
         lane: -1,
         label: "generate key in a PIV slot",
-        text: "sopsy asks the YubiKey to create a private key inside one of its PIV slots. Grace types her PIN and touches the key.",
+        text: "sopsy asks the YubiKey to create a private key inside one of its PIV slots. Grace types her PIN.",
       },
       {
         from: "yubikey",
         to: "sopsy",
         kind: "key",
         lane: 1,
-        label: "age1yubikey1… public key",
-        text: "Only the public recipient comes back. The private key never leaves the YubiKey.",
+        label: "age1tagpq1… public key",
+        text: "Only the public recipient comes back. Nobody can decrypt as Grace without her YubiKey.",
       },
       {
         from: "sopsy",
@@ -156,7 +158,7 @@ const scenarios: Scenario[] = [
     tab: "Encrypt .env",
     tabShort: "encrypt",
     title: "Encrypt .env into .env.encrypted",
-    commands: ["sopsy encrypt .env -o .env.encrypted"],
+    commands: ["sopsy encrypt -wO .env"],
     idle: ["yubikey", "enclave"],
     note: "No hardware needed: encryption uses public keys only.",
     steps: [
@@ -166,7 +168,7 @@ const scenarios: Scenario[] = [
         kind: "data",
         lane: -1,
         label: ".env (plaintext, local only)",
-        text: "sopsy reads the plaintext .env from your working copy. It is gitignored and never leaves your machine.",
+        text: "sopsy reads the plaintext .env from your working copy. It is gitignored. -w writes .env.encrypted next to it, -O replaces the one init made.",
       },
       {
         from: "repo",
@@ -305,7 +307,7 @@ const edges = scenarios.flatMap((sc) =>
 );
 
 const features = [
-  "sopsy 2.3",
+  "sopsy 2.4",
   "Secure Enclave",
   "YubiKey",
   "Keychain",
@@ -319,6 +321,11 @@ const features = [
     <div class="fd__head" data-reveal>
       <ul class="fd__features">
         {features.map((feature) => <li>{feature}</li>)}
+        <li>
+          <a href={`${routeHref("security")}#${HARDWARE_ID}`}
+            >Compatible hardware →</a
+          >
+        </li>
       </ul>
       <h2 id="fd-title" class="fd__title">
         Dev Secrets and API keys live in Git. <em
@@ -403,8 +410,8 @@ const features = [
               <circle cx="13" cy="30" r="6"></circle>
               <rect x="7" y="-10" width="12" height="12" rx="2"></rect>
             </g>
-            <text x="103" y="52" class="fd__name">YubiKey</text>
-            <text x="103" y="75" class="fd__meta">Grace · PIV slot</text>
+            <text x="103" y="47" class="fd__owner">Grace’s</text>
+            <text x="103" y="71" class="fd__name">YubiKey</text>
             <text x="103" y="94" class="fd__meta">PIN + touch</text>
           </g>
 
@@ -417,8 +424,8 @@ const features = [
                 d="M6 -6 v6 M19 -6 v6 M32 -6 v6 M6 38 v6 M19 38 v6 M32 38 v6"
               ></path>
             </g>
-            <text x="103" y="230" class="fd__name">Secure Enclave</text>
-            <text x="103" y="253" class="fd__meta">Alan · Apple Silicon</text>
+            <text x="103" y="225" class="fd__owner">Alan’s</text>
+            <text x="103" y="249" class="fd__name">Secure Enclave</text>
             <text x="103" y="272" class="fd__meta">Touch ID</text>
           </g>
 
@@ -830,6 +837,12 @@ const features = [
     text-transform: uppercase;
     color: var(--bone-2);
   }
+  .fd__features a {
+    color: var(--lime);
+  }
+  .fd__features a:hover {
+    text-decoration: underline;
+  }
   .fd__title {
     /* one line on a laptop, so the explanation below stays on screen */
     font-size: clamp(1.6rem, 0.6rem + 1.9vw, 2.15rem);
@@ -1066,6 +1079,11 @@ const features = [
   .fd__name--core {
     font-size: 28px;
   }
+  /* whose key it is */
+  .fd__owner {
+    font: 700 17px var(--font-display);
+    fill: var(--lime);
+  }
   .fd__meta {
     font: 500 14px var(--font-mono);
     fill: var(--bone-dim);
@@ -1078,6 +1096,13 @@ const features = [
     .fd__node:not(.fd__node--core) .fd__name {
       font-size: 26px;
       transform: translateY(24px);
+    }
+    .fd__node--hw:not(.fd__node--core) .fd__name {
+      transform: translateY(19px);
+    }
+    .fd__owner {
+      font-size: 25px;
+      transform: translateY(11px);
     }
     /* the step list says what the caption does */
     .fd__meta,

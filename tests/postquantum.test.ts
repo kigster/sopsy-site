@@ -23,37 +23,42 @@ describe("post-quantum section", () => {
     }
   });
 
-  it("is honest that hardware keys stay classic", () => {
-    // sopsy 2.3 only makes keychain, file, break-glass and CI keys
-    // post-quantum; the Enclave and YubiKey plugins make their own P-256 keys.
+  it("says which keys are post-quantum, and the YubiKey's limit", () => {
+    // sopsy's docs/key-stores.md: the Enclave keeps both halves inside, on
+    // Apple Silicon with macOS 26 or newer; the ML-KEM seed of a
+    // YubiKey key can be read off the device.
     const byKey = Object.fromEntries(pqKeys.map((r) => [r.key, r]));
     expect(Object.keys(byKey).sort()).toEqual([
+      "1password",
       "break-glass",
       "ci",
       "enclave",
-      "file",
       "keychain",
       "yubikey",
     ]);
-    for (const hw of ["enclave", "yubikey"]) {
-      expect(byKey[hw].tone).toBe("warn");
-      expect(byKey[hw].type).toContain("Classic");
+    for (const row of pqKeys) {
+      expect(row.type).toContain("Post-quantum");
+      expect(row.tone).toBe(row.key === "yubikey" ? "warn" : "ok");
     }
-    for (const sw of ["keychain", "file", "break-glass", "ci"]) {
-      expect(byKey[sw].tone).toBe("ok");
-      expect(byKey[sw].type).toContain("Post-quantum");
-    }
+    expect(byKey.enclave.type).toContain(
+      "Apple Silicon with macOS 26 or newer",
+    );
+    expect(byKey.enclave.type).toContain("both halves stay in the chip");
+    expect(byKey.yubikey.type).toContain("age-plugin-yubikey 0.6.0");
+    expect(byKey.yubikey.type).toContain("only the P-256 half never leaves");
     const ifAnyClassic = pqPoints.find((p) => p.kbd === "the catch");
     if (!ifAnyClassic) throw new Error('no "the catch" card');
     expect(ifAnyClassic.h).toContain("weakest recipient");
     expect(ifAnyClassic.p).toContain("only when every recipient");
+    expect(ifAnyClassic.p).toContain("can be read off it");
   });
 
   it("is introduced, limits included, where the security page opens", async () => {
     const intro = await Bun.file(root + "src/components/Enclave.astro").text();
     expect(intro).toContain("#${POST_QUANTUM_ID}");
     expect(intro).toContain("post-quantum by default");
-    expect(intro).toContain("still classic P-256");
+    expect(intro).toContain("stay classic P-256 until you rotate them");
+    expect(intro).toContain("only the P-256 half never leaves the device");
   });
 
   it("explains both flags and the default", () => {
@@ -62,6 +67,8 @@ describe("post-quantum section", () => {
       "--pq",
       "--no-pq",
     ]);
+    // `--no-pq` does not spare a YubiKey team the newer age.
+    expect(pqFlags[2].result).toContain("A YubiKey has no such choice");
   });
 
   it("says how to recover from classic wraps left in Git history", async () => {
@@ -92,9 +99,13 @@ describe("post-quantum section", () => {
 });
 
 describe("What's new links to the post-quantum section", () => {
-  it("from the 2.3 post-quantum card", () => {
-    const card = whatsNew.find((n) => n.tag === "2.3 · post-quantum");
-    if (!card) throw new Error('no "2.3 · post-quantum" card');
-    expect(card.more?.href).toBe(`${routeHref("security")}#${POST_QUANTUM_ID}`);
+  it("from the 2.3 and 2.4 cards about it", () => {
+    for (const tag of ["2.3 · post-quantum", "2.4 · hardware keys"]) {
+      const card = whatsNew.find((n) => n.tag === tag);
+      if (!card) throw new Error(`no "${tag}" card`);
+      expect(card.more?.href).toBe(
+        `${routeHref("security")}#${POST_QUANTUM_ID}`,
+      );
+    }
   });
 });

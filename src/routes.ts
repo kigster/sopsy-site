@@ -2,6 +2,8 @@
 // old-anchor redirect all read it. Plain data, so tests can import it; the
 // section components for each slug live in sections.ts.
 
+import { HARDWARE_ID } from "./data/hardware";
+
 export interface DocRoute {
   /** URL segment: /<slug> */
   slug: string;
@@ -23,8 +25,8 @@ export const docRoutes: DocRoute[] = [
   },
   {
     slug: "new",
-    label: "New in 2.3",
-    title: "What's new in 2.3",
+    label: "New in 2.4",
+    title: "What's new in 2.4",
     anchors: ["new"],
   },
   {
@@ -69,7 +71,14 @@ export const docRoutes: DocRoute[] = [
  *  dropdown of routes. */
 export type NavItem =
   | { kind: "link"; slug: string; label: string; hash?: string }
-  | { kind: "menu"; id: string; label: string; slugs: string[] };
+  | {
+      kind: "menu";
+      id: string;
+      label: string;
+      slugs: string[];
+      /** Links to a section of a page, after the routes. */
+      sections?: { slug: string; hash: string; label: string }[];
+    };
 
 const link = (slug: string): NavItem => ({
   kind: "link",
@@ -87,6 +96,9 @@ export const navItems: NavItem[] = [
     id: "guide",
     label: "Guide",
     slugs: ["why", "features", "teams", "commands"],
+    sections: [
+      { slug: "security", hash: HARDWARE_ID, label: "Compatible hardware" },
+    ],
   },
   link("security"),
   link("install"),

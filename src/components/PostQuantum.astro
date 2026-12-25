@@ -13,11 +13,11 @@ const flagsFoot =
 const steps = [
   {
     h: "sopsy checks sops first.",
-    p: 'Before every command but <code class="mono lime">doctor</code>, <code class="mono lime">deps</code> and <code class="mono lime">completion</code>, sopsy runs <code class="mono lime">sops --version</code> (about 10 ms, no network). A Homebrew sops older than 3.12.0 gets an offer to run <code class="mono lime">brew upgrade sops</code>: sopsy asks at a terminal, and upgrades without asking only under <code class="mono lime">-y</code> or <code class="mono lime">SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades; it warns on stderr and new keys fall back to classic.',
+    p: 'Before every command but <code class="mono lime">doctor</code>, <code class="mono lime">deps</code>, <code class="mono lime">keys</code> and <code class="mono lime">completion</code>, sopsy runs <code class="mono lime">sops --version</code> (about 10 ms, no network). A Homebrew sops older than 3.12.0 gets an offer to run <code class="mono lime">brew upgrade sops</code>: sopsy asks at a terminal, and upgrades without asking only under <code class="mono lime">-y</code> or <code class="mono lime">SOPSY_ASSUME_YES=1</code>. A pipe, direnv or CI with neither never upgrades; it warns on stderr and new keys fall back to classic.',
   },
   {
     h: "Nothing is migrated.",
-    p: 'Classic and post-quantum recipients mix in one <code class="mono lime">.sops.yaml</code>, so a classic key keeps decrypting after a post-quantum member is approved. Move a software key over with <code class="mono lime">sopsy recipient rotate</code> when your team chooses.',
+    p: 'Classic and post-quantum recipients mix in one <code class="mono lime">.sops.yaml</code>, so a classic key keeps decrypting after a post-quantum member is approved. Move a key over with <code class="mono lime">sopsy recipient rotate</code> when your team chooses.',
   },
   {
     h: "Git remembers the old wraps.",
@@ -34,9 +34,7 @@ const steps = [
   <div class="container">
     <div class="versus__head" data-reveal>
       <div>
-        <p class="eyebrow eyebrow--lime">
-          Post-quantum encryption · new in 2.3
-        </p>
+        <p class="eyebrow eyebrow--lime">Post-quantum encryption</p>
         <h2 class="section-title">
           Secrets in Git outlive today's cryptography.
         </h2>
@@ -44,8 +42,9 @@ const steps = [
       <p class="section-lead">
         An encrypted secret you commit stays in Git history for good. Someone
         who copies the repository today can keep the ciphertext until a quantum
-        computer breaks the key that protects it. sopsy 2.3 makes new software
-        and portable keys post-quantum by default.
+        computer breaks the key that protects it. sopsy 2.4 makes new keys
+        post-quantum by default, in hardware too where your tools and your Mac
+        allow it.
       </p>
     </div>
 
@@ -69,7 +68,7 @@ const steps = [
         <div class="policy__row policy__row--head" role="row">
           <span role="columnheader">Key</span>
           <span role="columnheader">Where it lives</span>
-          <span role="columnheader">In 2.3</span>
+          <span role="columnheader">In 2.4</span>
         </div>
         {
           pqKeys.map((r) => (

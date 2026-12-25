@@ -1,5 +1,6 @@
 ---
 import CommandBox from "./CommandBox.astro";
+import { HARDWARE_ID } from "../data/hardware";
 import { routeHref } from "../routes";
 import { SOPSY_VERSION } from "../constants";
 
@@ -18,14 +19,14 @@ const lines = [
   { c: "cmt", t: "  > Generate a Secure Enclave identity?  Yes" },
   { c: "ok", t: "  ✔ created Secure Enclave identity (Touch ID)" },
   { c: "cmt", t: "  ℹ private key never leaves the Enclave" },
-  { c: "key", t: "  ➜ public recipient  age1se1q2a48h0242huw4…" },
+  { c: "key", t: "  ➜ public recipient  age1tagpq1q2a48h0242…" },
   { c: "cmt", t: "  > Your name (key owner):  Grace Hopper" },
   { c: "ok", t: "  ✔ .sops.yaml   ✔ .env.example   ✔ .env.encrypted" },
   { c: "ok", t: "  ✔ .gitignore   ✔ .sopsy.yml   ✔ .sopsy.sha" },
   { c: "cmt", t: "  > Set up a break-glass emergency key?  Yes" },
   { c: "ok", t: "  ✔ wrote break-glass.private + .public" },
-  { c: "warn", t: "  ⚠ store both offline in 1Password, then continue" },
-  { c: "cmt", t: "  press ENTER once the keys are saved …" },
+  { c: "warn", t: "  ⚠ copy both into an offline store, then continue" },
+  { c: "cmt", t: '  type "stored" once both files are safe …' },
   { c: "ok", t: "  ✔ removed local key files" },
   { c: "ok", t: "  ✔ recorded break-glass in both config files" },
   { c: "ok", t: "  ✔ repository bootstrapped" },
@@ -57,7 +58,10 @@ const lines = [
           > files — values only, names left in the clear. The file stays diffable
           and git blame-able, so you can see exactly when each key appeared and who
           added it, then commit the whole thing without flinching. By default every
-          teammate's key is minted in hardware: their&nbsp;
+          teammate's key is minted in&nbsp;<a
+            class="highlight"
+            href={`${routeHref("security")}#${HARDWARE_ID}`}>hardware</a
+          >: their&nbsp;
           <a
             class="highlight"
             href="https://support.apple.com/guide/security/the-secure-enclave-sec59b0b31ff/web"
@@ -66,15 +70,15 @@ const lines = [
             class="highlight"
             href="https://github.com/str4d/age-plugin-yubikey"
             target="_blank">YubiKey</a
-          > on Intel Macs and Linux. The repository's policy decides whether the OS
-          keychain is allowed for machines with neither.
+          > on Intel Macs without a T2 chip, and Linux. The repository's policy decides
+          whether the OS keychain or 1Password is allowed for machines with neither.
           <br /><br />
 
-          Hardware keys decrypt with Touch ID, or a YubiKey PIN and a touch. The
-          private key never leaves the chip, and any current member can grant
-          the next one access. <code>sopsy run</code> hands the secrets straight to
-          your app, with no plaintext file at all. No server. No subscription. No
-          plaintext in Slack — or anywhere for that matter.
+          Hardware keys decrypt with Touch ID, or a YubiKey PIN and a touch.
+          Nobody can decrypt as you without that device, and any current member
+          can grant the next one access. <code>sopsy run</code> hands the secrets
+          straight to your app, with no plaintext file at all. No server. No subscription.
+          No plaintext in Slack — or anywhere for that matter.
         </p>
 
         <div class="hero__actions">
@@ -127,7 +131,7 @@ const lines = [
             <span class="badge">license <b>MIT / Apache-2.0</b></span>
             <span class="badge">os <b>macOS · Linux</b></span>
             <span class="badge">🔑 <b>YubiKey</b></span>
-            <span class="badge">key <b>never leaves the chip</b></span>
+            <span class="badge">Enclave key <b>never leaves the chip</b></span>
           </div>
         </div>
       </div>

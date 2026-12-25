@@ -1,7 +1,11 @@
 ---
 import CommandBox from "./CommandBox.astro";
 import { SOPSY_VERSION } from "../constants";
-import { whatsNew } from "../data/whatsnew";
+import { whatsNewGroups } from "../data/whatsnew";
+
+// One string: Astro drops the line-break whitespace before an inline <a>.
+const lead =
+  '2.4 makes new hardware keys post-quantum where your Mac and tools allow it, adds 1Password as a key store and never saves your own key in plaintext. It also checks which projects you could lose with your Mac. Jump to what changed since 2.0: <a class="lime" href="#new-keys">keys and security</a> or <a class="lime" href="#new-tools">tools and projects</a>.';
 ---
 
 <section class="section" id="new">
@@ -14,42 +18,43 @@ import { whatsNew } from "../data/whatsnew";
         </h2>
       </div>
       <p class="section-lead">
-        2.0 lets every member keep their key where it suits them, inside the
-        bounds the repository sets. It adds commands that change one secret or
-        feed secrets straight to a process, and it is honest about what rotating
-        a key does and does not change. Cards tagged with a later version cover
-        what came after 2.0: 2.3 loads secrets into direnv and shell commands
-        safely and makes new software and portable keys post-quantum; 2.1 and
-        2.2 harden how secrets are read, written and re-keyed, and 2.2 works on
-        real files only.
+        <Fragment set:html={lead} />
       </p>
     </div>
 
-    <div class="new__grid" data-reveal>
-      {
-        whatsNew.map((n) => (
-          <article class="new__card">
-            <span class="feature__tag">{n.tag}</span>
-            <span class="feature__icon" aria-hidden="true">
-              {n.icon}
-            </span>
-            <h3>{n.title}</h3>
-            <p>
-              <Fragment set:html={n.body} />
-            </p>
-            {n.more && (
-              <a class="new__more" href={n.more.href}>
-                {n.more.label}
-              </a>
-            )}
-            <div class="new__cmds">
-              {n.cmds.map((cmd) => (
-                <CommandBox command={cmd} />
-              ))}
-            </div>
-          </article>
-        ))
-      }
-    </div>
+    {
+      whatsNewGroups.map((g) => (
+        <div class="new__group">
+          <div class="new__head" id={g.id} data-reveal>
+            <p class="eyebrow">{g.span}</p>
+            <h3>{g.title}</h3>
+          </div>
+          <div class="new__grid" data-reveal>
+            {g.items.map((n) => (
+              <article class="new__card">
+                <span class="feature__tag">{n.tag}</span>
+                <span class="feature__icon" aria-hidden="true">
+                  {n.icon}
+                </span>
+                <h4>{n.title}</h4>
+                <p>
+                  <Fragment set:html={n.body} />
+                </p>
+                {n.more && (
+                  <a class="new__more" href={n.more.href}>
+                    {n.more.label}
+                  </a>
+                )}
+                <div class="new__cmds">
+                  {n.cmds.map((cmd) => (
+                    <CommandBox command={cmd} />
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      ))
+    }
   </div>
 </section>

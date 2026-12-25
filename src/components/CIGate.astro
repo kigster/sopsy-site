@@ -6,6 +6,10 @@ const checkCommand = wrapCommand(
   "sopsy check &&",
   'echo "secrets hygiene: OK"',
 );
+const ciKeyCommand = wrapCommand(
+  "sopsy recipient ci --pipe-to",
+  "'gh secret set SOPS_AGE_KEY'",
+);
 const invariants = [
   "<b>.env</b> is not tracked by git",
   "<b>.env</b> is gitignored",
@@ -38,14 +42,14 @@ const invariants = [
       <CommandBox command={checkCommand} style="margin-top:1.8rem" />
       <p class="section-lead" style="margin-top:1.8rem">
         And when a job must actually <strong>decrypt</strong> — deploys, integration
-        tests — <code class="mono lime">sopsy recipient ci</code> provisions a portable
-        key in one guided ceremony. Store a single CI secret, <code class="mono"
-          >SOPS_AGE_KEY</code
-        >, and a Linux runner with nothing but <code class="mono">sops</code> installed
+        tests — <code class="mono lime">sopsy recipient ci</code> makes a portable
+        key and pipes it straight into your CI's secret store, so it never touches
+        the disk. With a single CI secret, <code class="mono">SOPS_AGE_KEY</code
+        >, a Linux runner with nothing but <code class="mono">sops</code> installed
         can decrypt. Never reuse the break-glass key for CI — offline/few-hands and
         online/every-run are opposite threat models.
       </p>
-      <CommandBox command="sopsy recipient ci" style="margin-top:1.2rem" />
+      <CommandBox command={ciKeyCommand} style="margin-top:1.2rem" />
     </div>
 
     <div data-reveal>

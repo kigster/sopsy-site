@@ -7,7 +7,7 @@ const rows = [
     task: "Bootstrap a repo",
     sops: "Hand-write <code>.sops.yaml</code> creation_rules, craft <code>.gitignore</code> rules, build <code>.env.example</code>, then encrypt by hand.",
     sopsy:
-      "One idempotent command writes every file and seeds an encrypted <code>.env.encrypted</code> for you.",
+      "One command writes every file and seeds an encrypted <code>.env.encrypted</code> for you.",
     cmd: "sopsy init",
   },
   {
@@ -91,15 +91,15 @@ const rows = [
     task: "Guard CI against leaks",
     sops: "Roll your own grep for tracked plaintext and hope it catches every case.",
     sopsy:
-      "Seven hygiene invariants, a clear pass/fail checklist, and a non-zero exit on any violation.",
+      "Nine hygiene invariants, a clear pass/fail checklist, and a non-zero exit on any violation.",
     cmd: "sopsy check",
   },
   {
     task: "Give CI decryption access",
     sops: "Generate an age key on a laptop, paste the private half around, hand-edit <code>.sops.yaml</code>, and remember to delete the local copies.",
     sopsy:
-      "A guided ceremony provisions a portable key, waits while you store <em>one</em> CI secret (<code>SOPS_AGE_KEY</code>), then deletes the local files and re-keys. A Linux runner with only <code>sops</code> installed can decrypt.",
-    cmd: "sopsy recipient ci",
+      "Makes a portable key, pipes it into <em>one</em> CI secret (<code>SOPS_AGE_KEY</code>) without writing it to disk, then re-keys. A Linux runner with only <code>sops</code> installed can decrypt.",
+    cmd: "sopsy recipient ci --pipe-to 'gh secret set SOPS_AGE_KEY'",
   },
   {
     task: "Diagnose a broken setup",

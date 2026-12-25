@@ -1,0 +1,80 @@
+---
+import CommandBox from "./CommandBox.astro";
+import HardwareChart from "./HardwareChart.astro";
+import {
+  HARDWARE_ID,
+  KEY_STORES_URL,
+  macChart,
+  yubikeyChart,
+  yubikeyNeeds,
+} from "../data/hardware";
+
+// Whole strings: Astro drops the line-break whitespace before an inline tag.
+const yubikeyIntro =
+  "One YubiKey holds several separate functions, and sopsy needs only one of them: <b>PIV</b>.";
+const whichOne = `<code>sopsy doctor</code> says whether yours has PIV. <code>ykman info</code> shows the model, the firmware and its functions. It prints the serial number too, so cut that before you share the output. <a class="lime" href="${KEY_STORES_URL}#which-yubikeys-work">YubiKeys in the full docs →</a>`;
+const yubikeyFoot =
+  "<b>The YubiKey Bio - FIDO Edition and the Security Key series do not work with sopsy:</b> they have no PIV. An empty cell means that Yubico's pages contradict each other.";
+const enclaveIntro =
+  "A Mac has a Secure Enclave if it has Apple Silicon, or an Intel processor with a T2 chip. sopsy uses it through a plugin, <code>age-plugin-se</code>.";
+const enclaveFoot = `A new key is post-quantum only on Apple Silicon with macOS 26 or newer, with <code>age-plugin-se</code> 0.3.0 or newer and <code>age-plugin-tagpq</code>, which comes with age. <a class="lime" href="${KEY_STORES_URL}#installing-the-plugin-by-hand">Installing the plugin by hand →</a>`;
+const otherwise = `<b>None of these?</b> sopsy can keep your key in the <a class="lime" href="${KEY_STORES_URL}#keychain-keys">OS keychain</a> or in <a class="lime" href="${KEY_STORES_URL}#1password-keys">1Password</a>, if your repository allows it.`;
+---
+
+<section class="section" id={HARDWARE_ID}>
+  <div class="container">
+    <div data-reveal>
+      <p class="eyebrow eyebrow--lime">YubiKeys and Macs</p>
+      <h2 class="section-title">Compatible hardware</h2>
+    </div>
+
+    <div class="hw__part" data-reveal>
+      <h3 class="hw__title">YubiKeys</h3>
+      <p class="hw__intro"><Fragment set:html={yubikeyIntro} /></p>
+      <div class="hw__cols">
+        <div>
+          <h4>What a YubiKey needs for sopsy</h4>
+          <ul class="keylist">
+            {
+              yubikeyNeeds.map((need) => (
+                <li>
+                  <span class="mark" aria-hidden="true">
+                    ▸
+                  </span>
+                  <span>
+                    <Fragment set:html={need} />
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="policy__foot">
+            Not needed: passkeys (FIDO2), TOTP codes, OpenPGP, a fingerprint
+            reader.
+          </p>
+        </div>
+        <div>
+          <h4>Which one do I have?</h4>
+          <div class="hw__cmds">
+            <CommandBox command="sopsy doctor" />
+            <CommandBox command="ykman info" />
+          </div>
+          <p class="policy__foot"><Fragment set:html={whichOne} /></p>
+        </div>
+      </div>
+      <HardwareChart table={yubikeyChart} />
+      <p class="policy__foot"><Fragment set:html={yubikeyFoot} /></p>
+    </div>
+
+    <div class="hw__part" data-reveal>
+      <h3 class="hw__title">Secure Enclave</h3>
+      <p class="hw__intro"><Fragment set:html={enclaveIntro} /></p>
+      <HardwareChart table={macChart} />
+      <p class="policy__foot"><Fragment set:html={enclaveFoot} /></p>
+    </div>
+
+    <p class="hw__otherwise" data-reveal>
+      <Fragment set:html={otherwise} />
+    </p>
+  </div>
+</section>

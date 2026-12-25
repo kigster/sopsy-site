@@ -1,0 +1,301 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Records the website's terminal demo and the home page diagram without a
+# person. The demo uses a released sopsy,
+# the real sops and age, and a SIMULATED Secure Enclave and YubiKey
+# (docs/screencast/standins). See docs/screencast-script.md.
+#
+#   bin/screencasts 2.4.1
+#   bin/screencasts 2.5.0 path/to/sopsy
+
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "rbconfig"
+require "shellwords"
+require "yaml"
+
+ROOT = File.expand_path("..", __dir__)
+require File.join(ROOT, "docs/screencast/linux_box")
+OUTPUT = File.join(ROOT, "public/demos")
+# Short, because sopsy prints paths under it.
+TAKE = "/tmp/sopsy-demo"
+MARKER = ".sopsy-screencast"
+# Small enough to load quickly; GitHub's image proxy may refuse 5 MB in a README.
+GIF_LIMIT = 2_000_000
+# Found on the caller's PATH and linked into the take, so that the demo's own
+# PATH has nothing else: no real age-plugin-se, age-plugin-yubikey or ykman.
+TOOLS = %w[bash git sops age age-keygen age-plugin-tagpq].freeze
+STAND_INS = %w[age-plugin-se age-plugin-yubikey ykman].freeze
+# Programs that reach a vault. In the take each of them only refuses.
+REFUSED = %w[op security secret-tool brew cargo].freeze
+
+def sh!(*command, **options)
+  # No standard input: ffmpeg and docker would otherwise read the caller's.
+  output, status = Open3.capture2e(*command, stdin_data: "", **options)
+  abort("#{command.grep(String).join(" ")} failed:\n#{output}") unless status.success?
+  output
+end
+
+def which(tool)
+  ENV.fetch("PATH").split(":").map { |dir| File.join(dir, tool) }.find { |path| File.executable?(path) } ||
+    abort("`#{tool}` is needed and not on PATH")
+end
+
+def target
+  cpu = RbConfig::CONFIG["host_cpu"].match?(/arm64|aarch64/) ? "aarch64" : "x86_64"
+  os = RbConfig::CONFIG["host_os"].include?("darwin") ? "apple-darwin" : "unknown-linux-gnu"
+  "#{cpu}-#{os}"
+end
+
+def fetch(url, to, sha256 = nil)
+  sh!("curl", "-fsSL", "--retry", "3", "-o", to, url)
+  return unless sha256
+
+  abort("#{url}: checksum mismatch") unless Digest::SHA256.file(to).hexdigest == sha256
+end
+
+def usb_list(bin)
+  File.write(File.join(bin, "usb-list"), "#!/bin/sh\necho 'YubiKey OTP+FIDO+CCID'\n", perm: 0o755)
+end
+
+# The released binary of `version`, its checksum verified.
+def download_sopsy(version, into, target = self.target)
+  archive = "sopsy-#{target}.tar.gz"
+  base = "https://github.com/kigster/sopsy/releases/download/v#{version}"
+  [archive, "sopsy-#{target}.sha256"].each { |name| fetch("#{base}/#{name}", File.join(into, name)) }
+  expected = File.read(File.join(into, "sopsy-#{target}.sha256"))[/\h{64}/]
+  abort("#{archive}: checksum mismatch") unless Digest::SHA256.file(File.join(into, archive)).hexdigest == expected
+  sh!("tar", "-xzf", File.join(into, archive), "-C", into)
+  Dir.glob(File.join(into, "**/sopsy")).find { |path| File.file?(path) } || abort("no sopsy in #{archive}")
+end
+
+def fresh_take
+  if File.exist?(TAKE)
+    abort("#{TAKE} exists and is not a screencast folder") unless File.exist?(File.join(TAKE, MARKER))
+    FileUtils.rm_rf(TAKE)
+  end
+  Dir.mkdir(TAKE, 0o700)
+  FileUtils.touch(File.join(TAKE, MARKER))
+  %w[bin state].each { |dir| Dir.mkdir(File.join(TAKE, dir)) }
+end
+
+def install(sopsy, stand_ins)
+  bin = File.join(TAKE, "bin")
+  FileUtils.cp(sopsy, File.join(bin, "sopsy"))
+  TOOLS.each { |tool| File.symlink(which(tool), File.join(bin, tool)) }
+  STAND_INS.each { |name| FileUtils.cp(stand_ins, File.join(bin, name)) }
+  REFUSED.each do |name|
+    File.write(File.join(bin, name), "#!/bin/sh\necho 'the screencast refuses to run #{name}' >&2\nexit 1\n", perm: 0o755)
+  end
+  usb_list(bin)
+end
+
+# The whole environment of a demo, apart from what its session file adds per
+# person. Every variable that says where sopsy looks for a tool is set here.
+def environment
+  bin = File.join(TAKE, "bin")
+  {
+    "PATH" => "#{bin}:/usr/bin:/bin",
+    "TERM" => "xterm-256color",
+    "LANG" => "en_US.UTF-8",
+    "LC_ALL" => "en_US.UTF-8",
+    "STANDIN_STATE" => File.join(TAKE, "state"),
+    "SOPSY_AGE_PLUGIN_SE_BIN" => File.join(bin, "age-plugin-se"),
+    "SOPSY_AGE_PLUGIN_YUBIKEY_BIN" => File.join(bin, "age-plugin-yubikey"),
+    "SOPSY_YKMAN_BIN" => File.join(bin, "ykman"),
+    "SOPSY_USB_LIST_BIN" => File.join(bin, "usb-list"),
+    "SOPSY_KEYCHAIN_BIN" => File.join(bin, "security"),
+    "SOPSY_OP_BIN" => File.join(bin, "op"),
+    "SOPSY_BREW_BIN" => File.join(bin, "brew"),
+    "SOPSY_CARGO_BIN" => File.join(bin, "cargo"),
+    "GIT_CONFIG_NOSYSTEM" => "1",
+    "GIT_PAGER" => "cat"
+  }
+end
+
+# Two people, two clones, one local bare repository as `origin`.
+def repositories
+  env = environment.merge("HOME" => TAKE)
+  git = ->(*args) { sh!(env, "git", *args, unsetenv_others: true) }
+  git.call("init", "-q", "--bare", "-b", "main", "#{TAKE}/origin.git")
+  {"grace" => "Grace Hopper", "alan" => "Alan Turing"}.each do |who, name|
+    Dir.mkdir("#{TAKE}/#{who}")
+    File.write("#{TAKE}/#{who}/.gitconfig", <<~CONFIG)
+      [user]
+        name = #{name}
+        email = #{who}@example.com
+      [init]
+        defaultBranch = main
+      [pull]
+        rebase = false
+    CONFIG
+  end
+end
+
+def record(box)
+  cast = File.join(TAKE, "terminal.cast")
+  command = [RbConfig.ruby, File.join(ROOT, "bin/screencast"), "--root", TAKE, "--output", cast, "--linux", box.name,
+    File.join(ROOT, "docs/screencast/team.yml")]
+  # The docker client needs the caller's own settings to reach its server.
+  docker = ENV.to_h.slice("HOME", "DOCKER_HOST", "DOCKER_CONFIG", "DOCKER_CONTEXT").transform_keys { |key| "HOST_#{key}" }
+  # No "What's next" advertising after each command in the container.
+  docker["HOST_DOCKER_CLI_HINTS"] = "false"
+  docker["HOST_DOCKER"] = which("docker")
+  system(environment.merge(docker), *command, unsetenv_others: true) || abort("the terminal demo failed")
+  cast
+end
+
+# The terminal's colors, but for the background, which each person's `theme`
+# gives: Gruvbox dark. On both backgrounds text is 4.5:1 or better, and so are
+# sopsy's boxes: black on yellow and green, and the white RGB title on yellow,
+# which leaves the yellow only this narrow shade (its own symbols are 3.5:1).
+THEME = {
+  "fg" => "#ebdbb2",
+  "palette" => %w[#000000 #ff6a55 #b8bb26 #a26c00 #83a598 #d3869b #8ec07c #fbf1c7
+    #a89984 #ff8a75 #d0d348 #fabd2f #a5c4b8 #e8a5b8 #aed99c #fbf1c7].join(":")
+}.freeze
+
+# The owner's terminal font. It is not in the repository. It has no check mark,
+# warning or info sign, which agg would then draw as dark emoji: macOS's own
+# text fonts give them, in the terminal's color.
+FONT = "FantasqueSansM Nerd Font Mono"
+SYMBOL_FONTS = {"Menlo" => "/System/Library/Fonts/Menlo.ttc", "Apple Symbols" => "/System/Library/Fonts/Apple Symbols.ttf"}.freeze
+FONT_DIRS = [File.expand_path("~/Library/Fonts"), "/Library/Fonts", File.expand_path("~/.local/share/fonts")].freeze
+
+def font_dir
+  missing = SYMBOL_FONTS.reject { |_, file| File.exist?(file) }.keys
+  abort("The fonts of macOS are needed for sopsy's symbols: #{missing.join(", ")}.") if missing.any?
+
+  FONT_DIRS.find { |dir| File.exist?(File.join(dir, "FantasqueSansMNerdFontMono-Regular.ttf")) } ||
+    abort("The font \"#{FONT}\" is needed and is not in #{FONT_DIRS.join(", ")}.\n" \
+      "It is part of Nerd Fonts: https://www.nerdfonts.com/font-downloads")
+end
+
+# The cast drawn in one person's colors.
+def draw(cast, theme, into)
+  header, *events = File.readlines(cast)
+  themed = "#{into}.cast"
+  File.write(themed, [JSON.generate(JSON.parse(header).merge("theme" => THEME.merge(theme))) + "\n", *events].join)
+  sh!("agg", "-q", "--font-dir", font_dir, "--text-font-family", [FONT, *SYMBOL_FONTS.keys].join(","),
+    "--font-dir", "/System/Library/Fonts",
+    "--font-size", "20", "--line-height", "1.25", "--idle-time-limit", "60",
+    "--last-frame-duration", "4", "--fps-cap", "15", themed, into)
+  into
+end
+
+# Makes a GIF much smaller, as the last thing done to it, without resizing it:
+# text stays sharp. It keeps the frames' delays and the loop.
+def shrink(gif, *options)
+  sh!("gifsicle", "-O3", "--lossy=40", *options, "--batch", gif)
+end
+
+# asciicast -> one GIF (agg) per person, joined where the keyboard changes
+# hands -> mp4, GIF, webp and a picture of the last screen.
+def render(cast, into)
+  people = YAML.safe_load_file(File.join(ROOT, "docs/screencast/team.yml"), aliases: true).fetch("people")
+  drawn = people.map { |who, person| draw(cast, person.fetch("theme"), File.join(into, "#{who}.gif")) }
+  turns = JSON.parse(File.read("#{cast}.turns.json"))
+  # The first person's drawing lies below; each other one covers it in turn.
+  joined = "[0:v]fps=15[v0]"
+  people.keys.drop(1).each.with_index(1) do |who, index|
+    spans = turns.each_with_index.filter_map do |(name, from), turn|
+      "between(t,#{from},#{(turns[turn + 1]&.last || 3600) - 0.001})" if name == who
+    end
+    joined += ";[#{index}:v]fps=15[p#{index}];[v#{index - 1}][p#{index}]overlay=enable='#{spans.join("+")}'[v#{index}]"
+  end
+  inputs = drawn.flat_map { |gif| ["-i", gif] }
+  joined_as = "#{joined};[v#{people.size - 1}]"
+  video = File.join(into, "terminal.mp4")
+  even = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+  sh!("ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", "#{joined_as}fps=10,#{even},format=yuv420p[out]",
+    "-map", "[out]", "-c:v", "libx264", "-preset", "veryslow", "-tune", "animation", "-crf", "30", "-movflags", "+faststart", "-an", video)
+  # From the drawings, not the video, whose noise would swell the GIF.
+  gif = File.join(into, "terminal.gif")
+  sh!("ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex",
+    "#{joined_as}fps=6,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none:diff_mode=rectangle[out]",
+    "-map", "[out]", gif)
+  webp = File.join(into, "terminal.webp")
+  # Lossless, and from the GIF before it is shrunk.
+  sh!("gif2webp", "-quiet", "-m", "6", "-min_size", gif, "-o", webp)
+  # A terminal has few colours; the diagram keeps all of its own, for its gradients.
+  shrink(gif, "--colors=128")
+  # The poster is the last screen: Alan has the secret.
+  poster = File.join(into, "terminal.png")
+  sh!("ffmpeg", "-y", "-v", "error", "-sseof", "-0.5", "-i", video, "-vf",
+    "split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none", "-update", "1", "-frames:v", "1", poster)
+  [gif, webp, video, poster]
+end
+
+# The home page diagram, one round of it, as mp4, GIF and webp.
+def film_diagram(into)
+  frames = File.join(into, "frames")
+  FileUtils.mkdir_p(frames)
+  sh!("bun", "install", "--frozen-lockfile", chdir: ROOT)
+  sh!("bun", "run", "build", chdir: ROOT)
+  system("bun", File.join(ROOT, "docs/screencast/diagram.ts"), frames) ||
+    abort("filming the diagram failed")
+
+  base = File.join(into, "diagram")
+  frames_list = File.join(frames, "frames.txt")
+  input = ["-f", "concat", "-i", frames_list]
+  sh!("ffmpeg", "-y", "-v", "error", *input, "-vf", "fps=25,format=yuv420p",
+    "-c:v", "libx264", "-preset", "veryslow", "-crf", "26", "-movflags", "+faststart", "#{base}.mp4")
+  sh!("ffmpeg", "-y", "-v", "error", *input, "-vf",
+    "fps=12.5,scale=540:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none",
+    "#{base}.gif")
+  stills = File.join(into, "stills")
+  FileUtils.mkdir_p(stills)
+  sh!("ffmpeg", "-y", "-v", "error", "-i", "#{base}.mp4", "-vf", "fps=12.5,scale=640:-1:flags=lanczos",
+    File.join(stills, "%04d.png"))
+  sh!("img2webp", "-loop", "0", "-lossy", "-q", "50", "-d", "80", *Dir.glob(File.join(stills, "*.png")).sort,
+    "-o", "#{base}.webp")
+  shrink("#{base}.gif")
+  %w[gif webp mp4].map { |kind| "#{base}.#{kind}" }
+end
+
+version, sopsy = ARGV
+abort("Usage: bin/screencasts VERSION [PATH-TO-SOPSY]") unless version&.match?(/\A\d+\.\d+\.\d+\z/) && ARGV.size <= 2
+lock = File.open("/tmp/sopsy-screencasts.lock", File::RDWR | File::CREAT, 0o600)
+abort("another recording is running") unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+LinuxBox.arch
+%w[curl tar go bun agg ffmpeg img2webp gif2webp gifsicle].each { |tool| which(tool) }
+sopsy &&= File.expand_path(sopsy)
+font_dir
+
+require "tmpdir"
+Dir.mktmpdir("sopsy-screencasts") do |work|
+  sopsy ||= download_sopsy(version, work)
+  found = sh!({"HOME" => work, "XDG_CONFIG_HOME" => work}, sopsy, "--version").split.last
+  abort("#{sopsy} is sopsy #{found}, not #{version}") unless found == version
+  puts "This machine (macbook): sopsy #{found}, #{ARGV[1] || "the released binary"}"
+
+  stand_ins = File.join(work, "standins")
+  sh!("go", "build", "-o", stand_ins, ".", chdir: File.join(ROOT, "docs/screencast/standins"))
+
+  # Everything must succeed before any file in public/ changes.
+  box = LinuxBox.new(work, version: version)
+  fresh_take
+  install(sopsy, stand_ins)
+  repositories
+  begin
+    box.start(TAKE, "#{TAKE}/origin.git")
+    made = render(record(box), work)
+  ensure
+    box.remove
+  end
+  made += film_diagram(work)
+  FileUtils.cp(made, TAKE) if ENV["KEEP_TAKE"]
+  made.grep(/\.gif\z/).each do |gif|
+    abort("#{File.basename(gif)} is #{File.size(gif)} bytes, over #{GIF_LIMIT}") if File.size(gif) >= GIF_LIMIT
+  end
+  FileUtils.mkdir_p(OUTPUT)
+  made.each do |file|
+    FileUtils.cp(file, OUTPUT)
+    puts format("%-40s %5d KB", "public/demos/#{File.basename(file)}", File.size(file) / 1024)
+  end
+ensure
+  FileUtils.rm_rf(TAKE) if File.exist?(File.join(TAKE, MARKER)) && !ENV["KEEP_TAKE"]
+end

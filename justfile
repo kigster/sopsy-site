@@ -29,6 +29,10 @@ build: setup
 preview: build
     @bun run preview --host
 
+# Re-record the terminal demos and the diagram for a sopsy release
+screencasts VERSION SOPSY="":
+    @bin/screencasts {{ quote(VERSION) }} {{ if SOPSY == "" { "" } else { quote(SOPSY) } }}
+
 # Format the whole repo with Prettier
 format: setup
     @bun run format

@@ -1,211 +1,265 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Plays a scripted terminal session for screen recordings: shows a prompt,
-# "types" each command like a person (with the odd typo, fixed with a
-# backspace), then really runs it with this terminal's stdin, stdout and
-# stderr, so interactive prompts (YubiKey PIN, touch, menus) work as usual.
+# Plays a scripted terminal session without a person and writes it as an
+# asciicast (v2). Each command is "typed", then really run in a pseudo terminal,
+# so it prints what a user sees. A command that fails, hangs or lacks an
+# expected line ends the run with an error.
 #
-#   bin/screencast docs/screencast/yubikey.yml
-#   asciinema rec -c "bin/screencast docs/screencast/yubikey.yml" demo.cast
-#
-# The session file is YAML: a list of groups. A group is either a plain list
-# of commands, or a map with any of:
-#
-#   clear:    true            # clear the screen before the group
-#   prompt:   "alan@laptop ~/demo $ "
-#   dir:      /tmp/sopsy-demo # working directory from this group on
-#   env:      { USER: alan }  # extra environment from this group on
-#   pause:    1.5             # seconds to wait before the group
-#   quiet:    true            # run the commands off camera: no prompt, no typing
-#   commands: [ ... ]
-#
-# A command that starts with "#" is typed but not run. "cd DIR" changes the
-# working directory for the commands after it.
+# bin/screencasts prepares the folders and tools and calls this once per demo.
 
+require "io/console"
+require "json"
 require "optparse"
+require "pty"
+require "shellwords"
 require "yaml"
 
-# Types text the way a person does.
-class Typist
-  # Neighbouring keys on a QWERTY keyboard, for believable typos.
-  NEIGHBOURS = {
-    "a" => "qwsz", "b" => "vghn", "c" => "xdfv", "d" => "serfcx", "e" => "wsdr",
-    "f" => "drtgvc", "g" => "ftyhbv", "h" => "gyujnb", "i" => "ujko", "j" => "huikmn",
-    "k" => "jiolm", "l" => "kop", "m" => "njk", "n" => "bhjm", "o" => "iklp",
-    "p" => "ol", "q" => "wa", "r" => "edft", "s" => "awedxz", "t" => "rfgy",
-    "u" => "yhji", "v" => "cfgb", "w" => "qase", "x" => "zsdc", "y" => "tghu",
-    "z" => "asx"
-  }.freeze
+# The recording: output events on a virtual clock, so that typing and pauses
+# take no real time and every take has the same pace.
+class Cast
+  attr_reader :clock
 
-  # @param out [IO] where the keystrokes go
-  # @param speed [Float] 1.0 is normal; 2.0 types twice as fast
-  # @param typo_rate [Float] chance (0..1) of a typo on each letter
-  # @param rng [Random]
-  def initialize(out:, speed:, typo_rate:, rng:)
-    @out = out
-    @speed = speed
-    @typo_rate = typo_rate
-    @rng = rng
+  def initialize(cols:, rows:)
+    @header = {version: 2, width: cols, height: rows}
+    @events = []
+    @clock = 0.0
   end
 
-  # @param text [String]
-  # @return [void]
-  def type(text)
-    text.each_char do |char|
-      typo(char) if typo?(char)
-      key(char)
-      wait(delay_after(char))
-    end
+  def print(text, after: 0.0)
+    @clock += after
+    @events << [@clock.round(3), "o", text]
   end
 
-  # @param seconds [Float]
-  # @return [void]
   def wait(seconds)
-    sleep(seconds / @speed) if seconds.positive?
+    @clock += seconds
+  end
+
+  def save(path)
+    print("") # keeps the last pause
+    File.write(path, [@header, *@events].map { |line| "#{JSON.generate(line)}\n" }.join)
+  end
+end
+
+# Runs one command in a pseudo terminal and copies its output into the cast.
+class Terminal
+  # A command's own pauses are shortened to this.
+  LONGEST_GAP = 0.25
+  LIMIT = 60
+  # "Where is the cursor?", which prompt libraries ask and wait to be told.
+  CURSOR_QUERY = "\e[6n"
+  ANSI = /\e\[[0-9;?]*[ -\/]*[@-~]|\e[\]()][^\a]*\a?|\r/
+
+  def self.plain(text)
+    text.gsub(ANSI, "")
+  end
+
+  def initialize(cast, cols:, rows:)
+    @cast = cast
+    @size = [rows, cols]
+  end
+
+  # @param answers [Hash] text to wait for => what to type, then Enter
+  # @return [Array(String, Integer)] the plain output and the exit status
+  def run(command, env:, dir:, answers:, visible:, rest: nil, via: [])
+    @rest = rest&.dup
+    script = "stty rows #{@size[0]} cols #{@size[1]}; cd #{Shellwords.escape(dir)} && { #{command}\n}"
+    argv = [*via, "/usr/bin/env", "-i", *env.map { |name, value| "#{name}=#{value}" }, "bash", "-c", script]
+    PTY.spawn(*argv) do |reader, writer, pid|
+      output = converse(reader, writer, answers.dup, visible)
+      _, status = Process.wait2(pid)
+      return [self.class.plain(output), status.exitstatus || 1]
+    end
   end
 
   private
 
-  def typo?(char)
-    NEIGHBOURS.key?(char.downcase) && @rng.rand < @typo_rate
+  def converse(reader, writer, answers, visible)
+    output = +""
+    pending = +"".b
+    last = now
+    deadline = now + LIMIT
+    loop do
+      raise "no end after #{LIMIT} s; output so far:\n#{self.class.plain(output)}" if now > deadline
+      next unless reader.wait_readable(0.2)
+
+      pending << reader.readpartial(65_536)
+      text = take_text(pending) or next
+      writer.write("\e[1;1R") if text.include?(CURSOR_QUERY)
+      text = text.gsub(CURSOR_QUERY, "")
+      output << text
+      show(text, [now - last, LONGEST_GAP].min) if visible
+      last = now
+      reply(writer, output, answers, visible)
+    end
+  rescue EOFError, Errno::EIO
+    output
   end
 
-  def typo(char)
-    wrong = NEIGHBOURS.fetch(char.downcase).chars.sample(random: @rng)
-    key(char == char.upcase ? wrong.upcase : wrong)
-    wait(0.25 + (@rng.rand * 0.35)) # the "oops" moment
-    key("\b \b")
-    wait(0.12)
-  end
+  # Copies output into the cast. With a `rest`, the picture stops for a while
+  # after the line under the one that holds its text, which ends a box.
+  def show(text, gap)
+    return @cast.print(text, after: gap) unless @rest
 
-  def key(str)
-    @out.print(str)
-    @out.flush
-  end
+    text.each_line.with_index do |line, index|
+      @cast.print(line, after: index.zero? ? gap : 0.0)
+      next unless @rest && line.end_with?("\n")
 
-  def delay_after(char)
-    base = 0.045 + (@rng.rand * 0.085)
-    case char
-    when " " then base + 0.06
-    when "-", "/", ".", "\"" then base + 0.03
-    else base
+      if @found
+        @cast.wait(@rest[1])
+        @rest = @found = nil
+      else
+        @found = self.class.plain(line).include?(@rest[0])
+      end
     end
   end
+
+  # The bytes read so far, once they end on a whole character.
+  def take_text(pending)
+    text = pending.dup.force_encoding(Encoding::UTF_8)
+    return unless text.valid_encoding?
+
+    pending.clear
+    text
+  end
+
+  def reply(writer, output, answers, visible)
+    question, answer = answers.find { |text, _| self.class.plain(output).include?(text) }
+    return unless question
+
+    answers.delete(question)
+    @cast.wait(1.0) if visible
+    writer.write("#{answer}\r")
+  end
+
+  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 end
 
-# Plays one session file.
+# Plays one session file. `{root}` in it stands for the folder of this take.
 class Session
-  CLEAR = "\e[H\e[2J"
+  class Failed < StandardError; end
 
-  # @param groups [Array<Array, Hash>]
-  # @param typist [Typist]
-  # @param out [IO]
-  # @param dry_run [Boolean] type the commands but do not run them
-  # @param step [Boolean] wait for Enter (not echoed) before each command
-  def initialize(groups, typist:, out:, dry_run:, step:)
-    @groups = groups
-    @typist = typist
-    @out = out
-    @dry_run = dry_run
-    @step = step
-    @prompt = "$ "
-    @dir = Dir.pwd
-    @env = {}
+  CLEAR = "\e[H\e[2J\e[3J"
+  READING = 2.5
+
+  def initialize(file, root:, env:, linux: nil)
+    @linux = linux
+    @session = YAML.safe_load(File.read(file).gsub("{root}", root), aliases: true)
+    @env = env
+    cols, rows = @session.fetch("size")
+    @cast = Cast.new(cols: cols, rows: rows)
+    @terminal = Terminal.new(@cast, cols: cols, rows: rows)
+    @random = Random.new(1)
+    @who = nil
+    # [who, second] for each change of hands, for the colors of the window.
+    @turns = []
   end
 
-  # @return [Integer] the exit status of the last command run
-  def play
-    status = 0
-    @groups.each { |group| status = play_group(normalize(group)) }
-    @out.print(@prompt)
-    @out.flush
-    @typist.wait(1.5)
-    @out.puts
-    status
+  attr_reader :turns
+
+  def record(path)
+    @session.fetch("steps").each { |step| play(step) }
+    @cast.wait(@session.fetch("end_pause", 3))
+    @cast.save(path)
+    @cast.clock
   end
 
   private
 
-  def normalize(group)
-    return { "commands" => group } if group.is_a?(Array)
-    return group if group.is_a?(Hash) && group["commands"].is_a?(Array)
+  def play(step)
+    person = @session.fetch("people").fetch(step.fetch("who"))
+    quiet = step["quiet"]
+    switch_to(step["who"], person) unless quiet
+    dir = step.fetch("dir") { person.fetch("dir") }
+    comments = Array(step["say"])
+    comments.each { |comment| type(prompt(person, dir), "# #{comment}", color: "\e[1;32m") }
+    # Time to read before anything happens.
+    @cast.wait(READING) if comments.any? && step["run"]
+    return unless step["run"]
 
-    raise ArgumentError, "each group must be a list of commands or a map with `commands:` (got #{group.inspect})"
+    type(prompt(person, dir), step["run"]) unless quiet
+    check(step, person, quiet)
+    @cast.wait(step.fetch("hold", 1.0)) unless quiet
   end
 
-  def play_group(group)
-    @typist.wait(group.fetch("pause", 0).to_f)
-    @out.print(CLEAR) if group["clear"]
-    @prompt = group["prompt"] if group["prompt"]
-    @dir = File.expand_path(group["dir"]) if group["dir"]
-    @env = @env.merge(group.fetch("env", {}).transform_values(&:to_s))
-
-    status = 0
-    group["commands"].each do |command|
-      status = group["quiet"] ? run_quietly(command.to_s) : play_command(command.to_s)
-    end
-    status
+  def check(step, person, quiet)
+    command = step["run"]
+    output, status = @terminal.run(command,
+      env: @env.merge(person.fetch("env", {})),
+      dir: step.fetch("dir") { person.fetch("dir") },
+      answers: step.fetch("answer", {}),
+      rest: step["rest"],
+      via: via(person, "--tty"),
+      visible: !quiet)
+    fail!(command, "exited with #{status}", output) unless status.zero?
+    missing = Array(step["expect"]).reject { |line| output.include?(line) }
+    fail!(command, "did not print #{missing.map(&:inspect).join(", ")}", output) if missing.any?
   end
 
-  def play_command(command)
-    @out.print(@prompt)
-    @out.flush
-    $stdin.noecho(&:gets) if @step && $stdin.tty?
-    @typist.wait(0.6)
-    @typist.type(command)
-    @typist.wait(0.45)
-    @out.puts
-    return 0 if command.start_with?("#") || command.strip.empty?
-    return 0 if @dry_run
-
-    run(command)
+  def fail!(command, why, output)
+    raise Failed, "`#{command}` #{why}. Its output:\n#{output}"
   end
 
-  def run_quietly(command)
-    return 0 if @dry_run
+  # A clear screen whenever the keyboard changes hands.
+  def switch_to(who, person)
+    return if @who == who
 
-    FileUtils.mkdir_p(@dir)
-    system(@env, "bash", "-c", command, chdir: @dir, out: File::NULL, err: File::NULL)
-    $?.exitstatus || 1
+    @cast.print(CLEAR, after: @who ? 0.3 : 0.0)
+    @turns << [who, @cast.clock.round(3)]
+    @who = who
   end
 
-  def run(command)
-    if (target = command[/\Acd\s+(.+)\z/, 1])
-      @dir = File.expand_path(target.strip, @dir)
-      return 0
-    end
+  # What runs a command on that person's machine: nothing for the host, or
+  # `docker exec` into the Linux container.
+  def via(person, *flags)
+    return [] unless person["linux"]
+    raise Failed, "this session needs --linux CONTAINER" unless @linux
 
-    FileUtils.mkdir_p(@dir)
-    system(@env, "bash", "-c", command, chdir: @dir)
-    @typist.wait(0.8)
-    $?.exitstatus || 1
+    ["/usr/bin/env", *ENV.keys.grep(/\AHOST_(?!DOCKER\z)/).map { |key| "#{key.delete_prefix("HOST_")}=#{ENV.fetch(key)}" },
+      ENV.fetch("HOST_DOCKER"), "exec", "--interactive", *flags, "--user", "grace", @linux]
+  end
+
+  # The prompt as bash itself shows it, in the folder of the step.
+  def prompt(person, dir)
+    env = @env.merge(person.fetch("env", {})).map { |name, value| "#{name}=#{value}" }
+    script = 'PS1=$1; cd "$2" && printf %s "${PS1@P}"'
+    argv = [*via(person), "/usr/bin/env", "-i", *env, "bash", "-c", script, "bash", person.fetch("ps1"), dir]
+    shown = IO.popen(argv, &:read)
+    raise Failed, "bash did not expand the prompt" unless $?.success? && !shown.include?("$USER")
+
+    shown
+  end
+
+  def type(prompt, text, color: nil)
+    @cast.print(prompt)
+    @cast.wait(0.2)
+    @cast.print(color) if color
+    # A command split with a backslash goes on after bash's "> ".
+    text.each_char { |char| @cast.print((char == "\n") ? "\r\n> " : char, after: 0.02 + (@random.rand * 0.025)) }
+    @cast.print("\e[0m\r\n", after: 0.2)
   end
 end
 
-options = { speed: 1.0, typo_rate: 0.03, seed: nil, dry_run: false, step: false }
-parser = OptionParser.new do |o|
-  o.banner = "Usage: bin/screencast [options] SESSION.yml"
-  o.on("-n", "--dry-run", "Type the commands but do not run them") { options[:dry_run] = true }
-  o.on("--speed FACTOR", Float, "Typing speed; 2 is twice as fast (default 1)") { |v| options[:speed] = v }
-  o.on("--typo-rate RATE", Float, "Chance of a typo per letter, 0..1 (default 0.03)") { |v| options[:typo_rate] = v }
-  o.on("--seed N", Integer, "Random seed, for a repeatable take") { |v| options[:seed] = v }
-  o.on("--step", "Wait for Enter (not shown) before typing each command") { options[:step] = true }
+if $PROGRAM_NAME == __FILE__
+  options = {}
+  parser = OptionParser.new do |o|
+    o.banner = "Usage: bin/screencast --root DIR --output FILE.cast SESSION.yml"
+    o.on("--root DIR", "Folder of this take, `{root}` in the session") { |v| options[:root] = v }
+    o.on("-o", "--output FILE", "Where to write the asciicast") { |v| options[:output] = v }
+  end
+  o_linux = nil
+  parser.on("--linux NAME", "Container for the people with `linux: true`") { |v| o_linux = v }
+  parser.parse!
+  abort(parser.help) unless ARGV.size == 1 && options[:root] && options[:output]
+
+  # The environment bin/screencasts made: nothing of the caller's own.
+  begin
+    env = ENV.to_h.reject { |name, _| name.start_with?("HOST_") }
+    session = Session.new(ARGV.first, root: options[:root], env: env, linux: o_linux)
+    seconds = session.record(options[:output])
+    File.write("#{options[:output]}.turns.json", JSON.generate(session.turns))
+    warn format("recorded %.1f s to %s", seconds, options[:output])
+  rescue Session::Failed => e
+    abort("screencast failed: #{e.message}")
+  end
 end
-parser.parse!
-
-abort(parser.help) unless ARGV.size == 1
-
-require "fileutils"
-require "io/console"
-
-groups = YAML.safe_load_file(ARGV.first, aliases: true)
-abort("#{ARGV.first}: expected a list of groups") unless groups.is_a?(Array)
-
-typist = Typist.new(
-  out: $stdout,
-  speed: options[:speed],
-  typo_rate: options[:typo_rate],
-  rng: options[:seed] ? Random.new(options[:seed]) : Random.new
-)
-exit Session.new(groups, typist: typist, out: $stdout, dry_run: options[:dry_run], step: options[:step]).play
