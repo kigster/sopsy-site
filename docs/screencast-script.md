@@ -1,75 +1,62 @@
-# Screencast script: sopsy 2.0 with a YubiKey
+# Screencasts: the terminal demo and the diagram
 
-The site already has a screencast (`public/sopsy-demo.gif`), but it doesn't show a YubiKey. This one does. The real output can also replace the hand-written `sopsy init` lines in the hero terminal on the home page.
+```bash
+just screencasts 2.5.0              # released binaries, downloaded and checksummed
+just screencasts 2.5.0 path/to/sopsy  # another binary for the Mac half
+```
 
-It has to be recorded by a person, because the YubiKey asks for its PIN and a touch. `bin/screencast` does the typing.
+Nobody types a PIN or touches a key. It takes about four minutes and writes `public/demos/`:
 
-All commands are from the sopsy 2.0 README and `--help`. The names are placeholders: Grace Hopper owns the repository and Alan Turing joins it.
+| Files | What |
+| --- | --- |
+| `terminal.gif`, `.webp`, `.mp4`, `.png` | The terminal demo; `/start` plays the mp4, the png is its poster |
+| `diagram.gif`, `.webp`, `.mp4` | One round of the home page diagram |
+
+**The names never change.** The sopsy README and blog posts load them from `https://sopsy-cli.dev/demos/…`, so a new recording replaces them in place. GitHub does not play videos in a README: use the GIF there. Each GIF loops and stays under 5 MB, which the command and the tests check. The server caches these files for years, so link them with a version, `?v=2.4`; the site adds its own.
+
+The build also copies `terminal.gif` to `/sopsy-demo-enclave.gif` and `/sopsy-demo-yubikey.gif`, which older pages load.
+
+No file changes unless all of them were made.
 
 ## The story
 
-The session lives in `docs/screencast/yubikey.yml`.
+`docs/screencast/team.yml`, for someone who has never heard of sopsy. A short comment before each step says why it matters; keep every one of them true.
 
-1. **Grace (green prompt)** creates `sopsy-demo` with `origin` at `git@github.com:kigster/sopsy-demo.git`.
-   - She writes a two-line `Brewfile` (`brew tap kigster/tap`, `brew "sopsy"`) and runs `brew bundle`.
-   - `sopsy init -s yubikey --allow-stores onchip,exthardware` sets up a hardware-only repository.
-   - She appends two fake API keys to `.env` and runs `sopsy encrypt .env -o .env.encrypted`.
-   - She appends `.env` and `!.env.encrypted` to `.gitignore`.
-   - `sopsy set BRAINTRUST_API_KEY …` adds a third key.
-   - She commits and pushes, then types a few `#` lines explaining that others can now join.
-2. **Ten seconds later the screen clears. Alan (magenta prompt)** clones the repository and runs `brew bundle`.
-   - `sopsy join "Alan Turing" -s yubikey -c cached -b cached` creates his key.
-   - He commits and pushes the request.
-3. **Back to Grace:** `git pull`, then `sopsy approve "Alan Turing" -g && git commit -m 'Approve Alan' && git push`.
+1. Grace, on Linux, shows her YubiKey with `ykman`, sets up the repository, and encrypts a made-up key: the name stays readable, the value does not.
+2. Alan, on a Mac, has the repository and cannot read the secret.
+3. Alan asks to join with a key in the Mac's Secure Enclave; Grace approves.
+4. Alan runs a command with the secret.
 
-Two commands differ from the first draft:
+## What is real, and what is simulated
 
-- `sopsy join` needs a name, so Alan runs `sopsy join "Alan Turing" …`.
-- `sopsy approve` matches the member's name, not the username, so Grace approves `"Alan Turing"` rather than `alan`. `-g` stages the files approve changed, so the following `git commit` has something to commit.
+Real: the released `sopsy` (on Linux and on the Mac), `sops`, `age`, `age-plugin-tagpq`, `git` and `bash`. Encryption, approval and decryption happen, and every line of output is what a program printed during the recording; nothing is edited afterwards. The keys are real post-quantum `age1tagpq1…` keys.
 
-## Before each take
+The recorder types the comments and commands (and `y` and the PIN at the prompts). The prompt is bash's own expansion of `PS1`.
 
-- [ ] An empty GitHub repository `kigster/sopsy-demo`. It doesn't exist yet. Grace's first push needs it empty, so recreate it between takes.
-- [ ] A clean `/tmp/sopsy-demo`. `sopsy init` refuses an already set-up repository, so remove the folder by hand before each take.
-- [ ] A YubiKey with two free PIV slots, one for Grace's key and one for Alan's. Know its PIN.
-- [ ] `sopsy --version` prints 2.0.x.
-- [ ] A terminal with a Powerline or Nerd Font, about 110 × 32, with a dark theme. The prompts use the powerline arrow (U+E0B0) and branch (U+E0A0) glyphs.
-- [ ] [asciinema](https://asciinema.org) (`brew install asciinema`), plus `agg` if you want a GIF.
+Simulated, by one Go program (`docs/screencast/standins`) that keeps private keys in plain files:
 
-Both "laptops" are folders on this Mac: `/tmp/sopsy-demo/grace` and `/tmp/sopsy-demo/alan`. Alan's commands run with `USER=alan`.
+| Stand-in for | What it imitates |
+| --- | --- |
+| `age-plugin-yubikey` 0.6.0 | Its identity format, its PIN prompts (to make a key: PIN, no touch; to decrypt: PIN) and its messages. It does not wait for a touch: the real one waits silently, and sopsy announces the touch. |
+| `age-plugin-se` 0.3.0 | Its `keygen` output. The real one shows nothing in the terminal; the Touch ID dialog is macOS's and is not recorded. |
+| `ykman` 6 | `ykman list` and `ykman info` for a YubiKey 5C NFC with the made-up serial number 12345678. |
 
-## Record
+## Two machines
+
+Grace's half runs in a Linux container (`docs/screencast/linux_box.rb`) with the host name `linux-omarchy`, on the image of the sopsy repository's `Dockerfile`:
 
 ```bash
-bin/screencast -n docs/screencast/yubikey.yml   # rehearse: types everything, runs nothing
-asciinema rec -c "bin/screencast --seed 7 docs/screencast/yubikey.yml" sopsy-yubikey.cast
+docker build -t sopsy - < Dockerfile   # in the sopsy repository
 ```
 
-You only answer sopsy's prompts: the PIN, the touch and its confirmations.
+It has no network and gets one folder of the Mac: the bare repository both people push to. Alan's half runs on the Mac, under `/tmp/sopsy-demo`. Nothing reads your keys, your keychain or a plugged-in key: the demo's `PATH` holds only the tools linked there, the stand-ins, and `/usr/bin:/bin`.
 
-- `--speed 1.5` types faster; `--typo-rate 0` turns typos off.
-- `--seed N` gives the same typos on every take.
-- `--step` waits for Enter (not shown) before each command, so you control the pace.
+## When a release breaks the story
 
-## Editing the session
+The command stops, and shows the output, when a step exits with an error, does not finish in 60 s, or lacks a line listed under `expect:`. Treat that as a finding about the release before changing the session file.
 
-The YAML is a list of groups. Each group can:
+## Needed
 
-- `clear:` the screen;
-- `pause:` for some seconds first;
-- set its own `prompt:`, `dir:` and `env:`;
-- run `quiet:`, off camera.
+A Mac with Docker (or OrbStack), `go`, `bun`, `git`, `bash` 5, `sops`, `age` 1.4 or newer, `agg`, `ffmpeg`, `img2webp` and `gif2webp` (from `webp`), `curl`, Chrome (`CHROME=/path` if it is not found), and the font FantasqueSansM Nerd Font Mono.
 
-Lines starting with `#` are typed but not run, and `cd DIR` carries over to the next commands.
-
-## Export
-
-```bash
-agg --theme monokai sopsy-yubikey.cast sopsy-yubikey.gif   # optional GIF
-```
-
-## What happens to the recording
-
-- The real `sopsy init` lines replace the hand-written ones in the hero terminal (`src/components/Hero.astro`).
-- The GIF goes next to `public/sopsy-demo.gif` as a second, YubiKey screencast.
-- Before publishing, check that no real secrets, PINs or personal paths are visible. The three API keys are made up.
+`KEEP_TAKE=1` keeps `/tmp/sopsy-demo`, with the `.cast` file, for a look.

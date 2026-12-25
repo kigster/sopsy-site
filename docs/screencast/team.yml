@@ -1,0 +1,134 @@
+# The terminal demo, for someone who has never heard of sopsy. Recorded by
+# `just screencasts VERSION`, which simulates the YubiKey and the Secure
+# Enclave; see docs/screencast-script.md.
+#
+# 86 columns, so that it stays readable in a README. A comment (`say`) is one
+# line of at most 56 characters, and every sentence in it must be true.
+size: [86, 50]
+end_pause: 0
+
+# Grace is on Linux (a container, `linux: true`), Alan on this machine.
+# `ps1` is a real bash prompt: bash expands $USER, \h and \w. `theme` colors the
+# whole window while that person is at the keyboard.
+people:
+  grace:
+    linux: true
+    ps1: '\e[1;92m$USER@\h\e[0m \e[94m\w\e[0m> '
+    theme: { bg: "#1d2021" } # Gruvbox dark, hard
+    dir: "{root}/grace/demo"
+    env:
+      USER: grace
+      HOME: "{root}/grace"
+      PATH: "{root}/bin:/usr/local/bin:/usr/bin:/bin"
+      SOPSY_GIT_BIN: /usr/bin/git
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+  alan:
+    ps1: '\e[1;95m$USER@macbook\e[0m \e[94m\w\e[0m> '
+    theme: { bg: "#0c2b42" } # a dark tint of Gruvbox blue
+    dir: "{root}/alan/demo"
+    env: { USER: alan, HOME: "{root}/alan" }
+
+# `rest` stops the picture for some seconds once a line has been printed.
+steps:
+  - who: grace
+    say: Secrets often travel by chat. Let's keep ours in Git.
+  - who: grace
+    say: "This is my key: a YubiKey, plugged into my laptop."
+    run: ykman list
+    expect: ["YubiKey 5C NFC (5.4.3)"]
+    hold: 0.8
+  - who: grace
+    say: It can hold private keys. That part is called PIV.
+    run: ykman info | grep PIV
+    expect: ["PIV                     Enabled Enabled"]
+    hold: 1
+  - who: grace
+    run: |-
+      sopsy init -y -s yubikey --yubikey-slot 1 \
+        -n "Grace Hopper"
+    # The plugin asks for the PIN to make a key. It is typed hidden.
+    answer: { "Enter PIN for": "123456" }
+    expect:
+      ["Enter PIN for YubiKey", "Created a YubiKey-backed identity", "All set"]
+    hold: 3
+  - who: grace
+    run: clear
+    hold: 0.2
+  - who: grace
+    quiet: true
+    run: echo "WEATHER_API_KEY=not-a-real-key" > .env
+  - who: grace
+    say: My secret is in .env, which Git ignores.
+    run: cat .env
+    expect: ["not-a-real-key"]
+    hold: 0.5
+  - who: grace
+    run: sopsy encrypt .env -o .env.encrypted -O
+    expect: ["wrote ciphertext to .env.encrypted"]
+    hold: 1
+  - who: grace
+    say: Anyone can see the name. The value is unreadable.
+    run: grep WEATHER .env.encrypted | cut -c1-86
+    expect: ["WEATHER_API_KEY=ENC[AES256_GCM,data:"]
+    hold: 3.5
+  - who: grace
+    run: git add -A && git commit -qm "Add secrets" && git push -q
+    hold: 0.2
+
+  - who: alan
+    say: Alan is new. He has the repository, not the secrets.
+    dir: "{root}/alan"
+    run: git clone -q ../origin.git demo && cd demo
+    hold: 0.3
+  - who: alan
+    run: sopsy run -- printenv WEATHER_API_KEY 2>&1 | tail -3
+    expect: ["Recovery failed because no master key"]
+    hold: 1
+  - who: alan
+    say: "Having the files is not enough: he needs a key."
+    hold: 3
+  - who: alan
+    say: So he asks to join, with a key made inside his Mac.
+    run: sopsy join "Alan Turing" -s enclave
+    expect:
+      ["Secure Enclave-backed identity", "recorded `Alan Turing` as pending"]
+    rest: ["as pending in", 2]
+    hold: 0.5
+  - who: alan
+    run: clear
+    hold: 0.2
+  - who: alan
+    run: git commit -qam "Alan asks to join" && git push -q
+    hold: 0.2
+
+  - who: grace
+    say:
+      - Grace knows Alan, so she lets him in.
+      - No secret is sent to anyone.
+    run: git pull -q && sopsy approve "Alan Turing"
+    answer: { "Do you vouch": "y", "Enter PIN for": "123456" }
+    expect:
+      - "Verify before you vouch"
+      - "your PIN (once per session), then a touch"
+      - "Enter PIN for YubiKey"
+      - "approved and added"
+    rest: ["approved and added", 3]
+    hold: 0.5
+  - who: grace
+    run: clear
+    hold: 0.2
+  - who: grace
+    run: git commit -qam "Approve Alan" && git push -q
+    hold: 0.2
+
+  - who: alan
+    say: Now it works. His Mac asks him for Touch ID.
+    run: git pull -q && sopsy run -- printenv WEATHER_API_KEY
+    expect: ["not-a-real-key"]
+    hold: 3
+  - who: alan
+    say:
+      - No shared password, and no plaintext file for Alan.
+      - The team's secrets live in Git, encrypted.
+    hold: 0
