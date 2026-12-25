@@ -1,0 +1,79 @@
+name: Screencasts
+
+# Re-records the terminal demos and the home page diagram for a sopsy release,
+# and opens a pull request with the new files. Patch releases are skipped.
+# The pull request needs "Allow GitHub Actions to create and approve pull
+# requests" (Settings, Actions, General). See docs/screencast-script.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: sopsy version, such as 2.5.0
+        required: true
+  repository_dispatch:
+    types: [sopsy-release] # client_payload: { "version": "2.5.0" }
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  VERSION: ${{ inputs.version || github.event.client_payload.version }}
+  AGE_VERSION: 1.4.0
+  SOPS_VERSION: 3.13.3
+  AGG_VERSION: 1.9.0
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip patch releases
+        id: release
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a version: $VERSION"; exit 1; }
+          if [[ "$VERSION" == *.0 ]]; then echo "record=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.release.outputs.record
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.release.outputs.record
+
+      - uses: actions/setup-go@v5
+        if: steps.release.outputs.record
+        with:
+          go-version-file: docs/screencast/standins/go.mod
+          cache-dependency-path: docs/screencast/standins/go.sum
+
+      - name: Install the tools
+        if: steps.release.outputs.record
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg webp fonts-jetbrains-mono fonts-noto-color-emoji just
+          mkdir -p "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          curl -fsSL "https://github.com/FiloSottile/age/releases/download/v$AGE_VERSION/age-v$AGE_VERSION-linux-amd64.tar.gz" | tar -xz --strip-components=1
+          curl -fsSL -o sops "https://github.com/getsops/sops/releases/download/v$SOPS_VERSION/sops-v$SOPS_VERSION.linux.amd64"
+          curl -fsSL -o agg "https://github.com/asciinema/agg/releases/download/v$AGG_VERSION/agg-x86_64-unknown-linux-gnu"
+          chmod +x sops agg
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      - name: Record
+        if: steps.release.outputs.record
+        run: just screencasts "$VERSION"
+
+      - name: Open a pull request
+        if: steps.release.outputs.record
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="screencasts/sopsy-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add public/demos
+          git commit -qm "Record the demos for sopsy $VERSION"
+          git push -q --force origin "$branch"
+          gh pr create --head "$branch" --title "Record the demos for sopsy $VERSION" \
+            --body "Recorded by the Screencasts workflow with a simulated Secure Enclave and YubiKey. Watch the videos before merging."

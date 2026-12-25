@@ -1,0 +1,203 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Records the website's terminal demos and the home page diagram without a
+# person. The demos use a released sopsy,
+# the real sops and age, and a SIMULATED Secure Enclave and YubiKey
+# (docs/screencast/standins). See docs/screencast-script.md.
+#
+#   bin/screencasts 2.4.1
+#   bin/screencasts 2.5.0 path/to/sopsy
+
+require "digest"
+require "fileutils"
+require "open3"
+require "rbconfig"
+require "shellwords"
+
+ROOT = File.expand_path("..", __dir__)
+DEMOS = %w[enclave yubikey].freeze
+OUTPUT = File.join(ROOT, "public/demos")
+# Short, because sopsy prints paths under it.
+TAKE = "/tmp/sopsy-demo"
+MARKER = ".sopsy-screencast"
+SIZE_LIMIT = 1_500_000
+# Found on the caller's PATH and linked into the take, so that the demo's own
+# PATH has nothing else: no real age-plugin-se, age-plugin-yubikey or ykman.
+TOOLS = %w[git sops age age-keygen age-plugin-tagpq].freeze
+STAND_INS = %w[age-plugin-se age-plugin-yubikey ykman].freeze
+# Programs that reach a vault. In the take each of them only refuses.
+REFUSED = %w[op security secret-tool brew cargo].freeze
+
+def sh!(*command, **options)
+  output, status = Open3.capture2e(*command, **options)
+  abort("#{command.grep(String).join(" ")} failed:\n#{output}") unless status.success?
+  output
+end
+
+def which(tool)
+  ENV.fetch("PATH").split(":").map { |dir| File.join(dir, tool) }.find { |path| File.executable?(path) } ||
+    abort("`#{tool}` is needed and not on PATH")
+end
+
+def target
+  cpu = RbConfig::CONFIG["host_cpu"].match?(/arm64|aarch64/) ? "aarch64" : "x86_64"
+  os = RbConfig::CONFIG["host_os"].include?("darwin") ? "apple-darwin" : "unknown-linux-gnu"
+  "#{cpu}-#{os}"
+end
+
+# The released binary of `version`, its checksum verified.
+def download(version, into)
+  archive = "sopsy-#{target}.tar.gz"
+  base = "https://github.com/kigster/sopsy/releases/download/v#{version}"
+  [archive, "sopsy-#{target}.sha256"].each do |name|
+    sh!("curl", "-fsSL", "--retry", "3", "-o", File.join(into, name), "#{base}/#{name}")
+  end
+  expected = File.read(File.join(into, "sopsy-#{target}.sha256"))[/\h{64}/]
+  abort("#{archive}: checksum mismatch") unless Digest::SHA256.file(File.join(into, archive)).hexdigest == expected
+  sh!("tar", "-xzf", File.join(into, archive), "-C", into)
+  Dir.glob(File.join(into, "**/sopsy")).find { |path| File.file?(path) } || abort("no sopsy in #{archive}")
+end
+
+def fresh_take
+  if File.exist?(TAKE)
+    abort("#{TAKE} exists and is not a screencast folder") unless File.exist?(File.join(TAKE, MARKER))
+    FileUtils.rm_rf(TAKE)
+  end
+  Dir.mkdir(TAKE, 0o700)
+  FileUtils.touch(File.join(TAKE, MARKER))
+  %w[bin state].each { |dir| Dir.mkdir(File.join(TAKE, dir)) }
+end
+
+def install(sopsy, stand_ins)
+  bin = File.join(TAKE, "bin")
+  FileUtils.cp(sopsy, File.join(bin, "sopsy"))
+  TOOLS.each { |tool| File.symlink(which(tool), File.join(bin, tool)) }
+  STAND_INS.each { |name| FileUtils.cp(stand_ins, File.join(bin, name)) }
+  REFUSED.each do |name|
+    File.write(File.join(bin, name), "#!/bin/sh\necho 'the screencast refuses to run #{name}' >&2\nexit 1\n", perm: 0o755)
+  end
+  File.write(File.join(bin, "usb-list"), "#!/bin/sh\necho 'YubiKey OTP+FIDO+CCID'\n", perm: 0o755)
+end
+
+# The whole environment of a demo, apart from what its session file adds per
+# person. Every variable that says where sopsy looks for a tool is set here.
+def environment
+  bin = File.join(TAKE, "bin")
+  {
+    "PATH" => "#{bin}:/usr/bin:/bin",
+    "TERM" => "xterm-256color",
+    "LANG" => "en_US.UTF-8",
+    "LC_ALL" => "en_US.UTF-8",
+    "STANDIN_STATE" => File.join(TAKE, "state"),
+    "SOPSY_AGE_PLUGIN_SE_BIN" => File.join(bin, "age-plugin-se"),
+    "SOPSY_AGE_PLUGIN_YUBIKEY_BIN" => File.join(bin, "age-plugin-yubikey"),
+    "SOPSY_YKMAN_BIN" => File.join(bin, "ykman"),
+    "SOPSY_USB_LIST_BIN" => File.join(bin, "usb-list"),
+    "SOPSY_KEYCHAIN_BIN" => File.join(bin, "security"),
+    "SOPSY_OP_BIN" => File.join(bin, "op"),
+    "SOPSY_BREW_BIN" => File.join(bin, "brew"),
+    "SOPSY_CARGO_BIN" => File.join(bin, "cargo"),
+    "GIT_CONFIG_NOSYSTEM" => "1",
+    "GIT_PAGER" => "cat"
+  }
+end
+
+# Two people, two clones, one local bare repository as `origin`.
+def repositories
+  env = environment.merge("HOME" => TAKE)
+  git = ->(*args) { sh!(env, "git", *args, unsetenv_others: true) }
+  git.call("init", "-q", "--bare", "-b", "main", "#{TAKE}/origin.git")
+  {"grace" => "Grace Hopper", "alan" => "Alan Turing"}.each do |who, name|
+    Dir.mkdir("#{TAKE}/#{who}")
+    File.write("#{TAKE}/#{who}/.gitconfig", <<~CONFIG)
+      [user]
+        name = #{name}
+        email = #{who}@example.com
+      [init]
+        defaultBranch = main
+      [pull]
+        rebase = false
+    CONFIG
+  end
+  git.call("-c", "advice.detachedHead=false", "clone", "-q", "#{TAKE}/origin.git", "#{TAKE}/grace/demo")
+end
+
+def record(demo)
+  cast = File.join(TAKE, "#{demo}.cast")
+  command = [RbConfig.ruby, File.join(ROOT, "bin/screencast"), "--root", TAKE, "--output", cast,
+    File.join(ROOT, "docs/screencast/#{demo}.yml")]
+  system(environment, *command, unsetenv_others: true) || abort("the #{demo} demo failed")
+  cast
+end
+
+# asciicast -> GIF (agg) -> mp4 and a picture of the last screen (ffmpeg).
+def render(cast, demo, into)
+  gif = File.join(TAKE, "#{demo}.gif")
+  sh!("agg", "-q", "--theme", "monokai", "--font-size", "20", "--idle-time-limit", "60",
+    "--last-frame-duration", "5", "--fps-cap", "15", cast, gif)
+  video = File.join(into, "sopsy-demo-#{demo}.mp4")
+  even = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+  sh!("ffmpeg", "-y", "-v", "error", "-i", gif, "-vf", "fps=15,#{even},format=yuv420p",
+    "-c:v", "libx264", "-preset", "veryslow", "-crf", "28", "-movflags", "+faststart", "-an", video)
+  poster = File.join(into, "sopsy-demo-#{demo}.png")
+  sh!("ffmpeg", "-y", "-v", "error", "-sseof", "-0.5", "-i", video, "-update", "1", "-frames:v", "1", poster)
+  abort("#{video} is #{File.size(video)} bytes, over #{SIZE_LIMIT}") if File.size(video) > SIZE_LIMIT
+  [video, poster]
+end
+
+# The home page diagram, one round of it, as mp4, GIF and webp.
+def film_diagram(into)
+  frames = File.join(into, "diagram")
+  FileUtils.mkdir_p(frames)
+  sh!("bun", "install", "--frozen-lockfile", chdir: ROOT)
+  sh!("bun", "run", "build", chdir: ROOT)
+  system("bun", File.join(ROOT, "docs/screencast/diagram.ts"), frames) ||
+    abort("filming the diagram failed")
+
+  base = File.join(into, "sopsy-diagram")
+  input = ["-f", "concat", "-i", File.join(frames, "frames.txt")]
+  sh!("ffmpeg", "-y", "-v", "error", *input, "-vf", "fps=25,format=yuv420p",
+    "-c:v", "libx264", "-preset", "veryslow", "-crf", "26", "-movflags", "+faststart", "#{base}.mp4")
+  sh!("ffmpeg", "-y", "-v", "error", "-i", "#{base}.mp4", "-vf",
+    "fps=12.5,scale=540:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none",
+    "#{base}.gif")
+  stills = File.join(into, "stills")
+  FileUtils.mkdir_p(stills)
+  sh!("ffmpeg", "-y", "-v", "error", "-i", "#{base}.mp4", "-vf", "fps=12.5,scale=640:-1:flags=lanczos",
+    File.join(stills, "%04d.png"))
+  sh!("img2webp", "-loop", "0", "-lossy", "-q", "50", "-d", "80", *Dir.glob(File.join(stills, "*.png")).sort,
+    "-o", "#{base}.webp")
+  %w[mp4 gif webp].map { |kind| "#{base}.#{kind}" }
+end
+
+version, sopsy = ARGV
+abort("Usage: bin/screencasts VERSION [PATH-TO-SOPSY]") unless version&.match?(/\A\d+\.\d+\.\d+\z/) && ARGV.size <= 2
+%w[curl tar go bun agg ffmpeg img2webp].each { |tool| which(tool) }
+sopsy &&= File.expand_path(sopsy)
+
+require "tmpdir"
+Dir.mktmpdir("sopsy-screencasts") do |work|
+  sopsy ||= download(version, work)
+  found = sh!({"HOME" => work, "XDG_CONFIG_HOME" => work}, sopsy, "--version").split.last
+  abort("#{sopsy} is sopsy #{found}, not #{version}") unless found == version
+
+  stand_ins = File.join(work, "standins")
+  sh!("go", "build", "-o", stand_ins, ".", chdir: File.join(ROOT, "docs/screencast/standins"))
+
+  # Everything must succeed before any file in public/ changes.
+  made = DEMOS.flat_map do |demo|
+    fresh_take
+    install(sopsy, stand_ins)
+    repositories
+    render(record(demo), demo, work)
+  end
+  made += film_diagram(work)
+  FileUtils.mkdir_p(OUTPUT)
+  made.each do |file|
+    FileUtils.cp(file, OUTPUT)
+    puts format("%-40s %5d KB", "public/demos/#{File.basename(file)}", File.size(file) / 1024)
+  end
+ensure
+  FileUtils.rm_rf(TAKE) if File.exist?(File.join(TAKE, MARKER)) && !ENV["KEEP_TAKE"]
+end

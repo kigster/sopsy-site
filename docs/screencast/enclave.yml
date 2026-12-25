@@ -1,0 +1,85 @@
+# The Secure Enclave demo. Recorded by `just screencasts VERSION`, which
+# simulates the Enclave; see docs/screencast-script.md.
+size: [120, 30]
+end_pause: 1
+
+people:
+  grace:
+    prompt: "\e[1;38;5;114mgrace\e[0m \e[38;5;75m~/demo\e[0m ❯ "
+    dir: "{root}/grace/demo"
+    env:
+      {
+        USER: grace,
+        HOME: "{root}/grace",
+        SOPSY_KEYS_FILE: "{root}/grace/keys.txt",
+      }
+  alan:
+    prompt: "\e[1;38;5;213malan\e[0m \e[38;5;75m~/demo\e[0m ❯ "
+    dir: "{root}/alan/demo"
+    env:
+      {
+        USER: alan,
+        HOME: "{root}/alan",
+        SOPSY_KEYS_FILE: "{root}/alan/keys.txt",
+      }
+
+steps:
+  - who: grace
+    say: Grace sets up the repository. Her key is made in the Secure Enclave.
+    run: sopsy init -y --store enclave --pq -n "Grace Hopper"
+    expect:
+      ["Created a Secure Enclave-backed identity", "age1tagpq1", "All set"]
+    hold: 2.5
+  - who: grace
+    run: echo "WEATHER_API_KEY=not-a-real-key" > .env
+    hold: 0.5
+  - who: grace
+    run: sopsy encrypt .env -o .env.encrypted -O
+    expect: ["wrote ciphertext to .env.encrypted"]
+    hold: 1
+  - who: grace
+    say: Names stay readable, values do not.
+    run: grep WEATHER .env.encrypted | cut -c1-90
+    expect: ["WEATHER_API_KEY=ENC[AES256_GCM,data:"]
+    hold: 3
+  - who: grace
+    run: git add -A && git commit -qm "Add the weather key" && git push -q
+    hold: 0.8
+
+  - who: alan
+    quiet: true
+    dir: "{root}"
+    run: git clone -q origin.git alan/demo
+  - who: alan
+    say: Alan asks to join, with a key of their own.
+    run: sopsy join "Alan Turing" --git -s enclave
+    expect: ["recorded `Alan Turing` as pending", "git add .sopsy.yml"]
+    hold: 3
+  - who: alan
+    run: git commit -qm "Alan asks to join" && git push -q
+    hold: 0.8
+
+  - who: grace
+    say: Grace checks the key, and vouches for it.
+    run: git pull -q && sopsy approve "Alan Turing" --git
+    answer: { "Do you vouch": "y" }
+    expect:
+      [
+        "Verify before you vouch",
+        "`Alan Turing` approved",
+        "re-encrypted 1 file",
+      ]
+    hold: 3.5
+  - who: grace
+    run: git commit -qm "Approve Alan Turing" && git push -q
+    hold: 0.8
+
+  - who: alan
+    say: Alan uses the secret. No plaintext file on disk.
+    run: git pull -q && sopsy run -- printenv WEATHER_API_KEY
+    expect: ["not-a-real-key"]
+    hold: 3
+  - who: alan
+    say: Who may read it, and who approved whom.
+    run: sopsy recipient list
+    expect: ["Grace Hopper", "Alan Turing", "Grace Hopper (grace) on "]
