@@ -61,10 +61,28 @@ describe("guide dropdown", () => {
 });
 
 describe("demo tabs", () => {
-  it("rebind after client-side navigation and restart the GIF", async () => {
+  it("rebind after client-side navigation and restart the video", async () => {
     const qs = await read("src/components/QuickStart.astro");
     expect(qs).toContain('document.addEventListener("astro:page-load", bind)');
-    expect(qs).toContain("URL.createObjectURL");
+    expect(qs).toContain("video.currentTime = 0");
+  });
+});
+
+describe("demo videos", () => {
+  it("say that the hardware was simulated, and have their files", async () => {
+    const qs = await read("src/components/QuickStart.astro");
+    for (const [name, device] of [
+      ["sopsy-demo-enclave", "Secure Enclave"],
+      ["sopsy-demo-yubikey", "YubiKey"],
+    ]) {
+      expect(qs).toContain(`Recorded with a simulated ${device}.`);
+      for (const file of [`${name}.mp4`, `${name}.png`])
+        expect(
+          await Bun.file(
+            new URL(`../public/demos/${file}`, import.meta.url),
+          ).exists(),
+        ).toBe(true);
+    }
   });
 });
 

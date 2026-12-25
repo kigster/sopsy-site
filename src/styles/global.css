@@ -2463,12 +2463,18 @@ samp {
 .qs__cast[hidden] {
   display: none;
 }
-/* the GIFs are 1380px and 1302px wide natively; always fill the container (1298px max)
-   and keep shrinking with the viewport; height follows each GIF's own ratio */
-.qs__cast img {
+/* the videos are 1464px wide natively; fill the container and keep shrinking
+   with the viewport */
+.qs__cast video {
   display: block;
   width: 100%;
   height: auto;
+}
+.qs__caption {
+  padding: 0.5rem 0.9rem;
+  font: 500 var(--step--1) / 1.4 var(--font-mono);
+  color: var(--bone);
+  opacity: 0.7;
 }
 .qs__cast-hint {
   font-family: var(--font-display);
