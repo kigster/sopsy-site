@@ -188,8 +188,8 @@ end
 
 # Makes a GIF much smaller, as the last thing done to it, without resizing it:
 # text stays sharp. It keeps the frames' delays and the loop.
-def shrink(gif)
-  sh!("gifsicle", "-O3", "--lossy=40", "--batch", gif)
+def shrink(gif, *options)
+  sh!("gifsicle", "-O3", "--lossy=40", *options, "--batch", gif)
 end
 
 # asciicast -> one GIF (agg) per person, joined where the keyboard changes
@@ -220,7 +220,8 @@ def render(cast, into)
   webp = File.join(into, "terminal.webp")
   # Lossless, and from the GIF before it is shrunk.
   sh!("gif2webp", "-quiet", "-m", "6", "-min_size", gif, "-o", webp)
-  shrink(gif)
+  # A terminal has few colours; the diagram keeps all of its own, for its gradients.
+  shrink(gif, "--colors=128")
   # The poster is the last screen: Alan has the secret.
   poster = File.join(into, "terminal.png")
   sh!("ffmpeg", "-y", "-v", "error", "-sseof", "-0.5", "-i", video, "-vf",
