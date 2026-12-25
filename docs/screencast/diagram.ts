@@ -10,6 +10,7 @@
 
 import { existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { serveDirectory } from "./serve";
 
 const [out] = process.argv.slice(2);
 if (!out) throw new Error("usage: diagram.ts DIR");
@@ -28,18 +29,7 @@ const chrome = [
 ].find((path) => path && existsSync(path));
 if (!chrome) throw new Error("no Chrome found; set CHROME");
 
-const dist = resolve(import.meta.dir, "../../dist");
-const server = Bun.serve({
-  port: 0,
-  async fetch(request) {
-    let path = decodeURIComponent(new URL(request.url).pathname);
-    if (path.endsWith("/")) path += "index.html";
-    const file = Bun.file(join(dist, path));
-    return (await file.exists())
-      ? new Response(file)
-      : new Response("", { status: 404 });
-  },
-});
+const server = serveDirectory(resolve(import.meta.dir, "../../dist"));
 
 const profile = join(out, "chrome-profile");
 const browser = Bun.spawn(
@@ -137,7 +127,10 @@ try {
     const style = document.createElement("style");
     style.textContent = "::-webkit-scrollbar{display:none!important}" +
       "[data-reveal],.fd__title{transition:none!important;animation:none!important;" +
-      "opacity:1!important;transform:none!important}";
+      "opacity:1!important;transform:none!important}" +
+      // Nothing below the diagram, such as the next release's news. It keeps
+      // its room, so the page can still scroll the logo to the top.
+      "#how~*,main~*{visibility:hidden!important}";
     document.head.append(style);
     document.querySelector("header.nav").style.display = "none";
     return document.fonts.ready.then(() => {
