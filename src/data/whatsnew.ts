@@ -268,7 +268,7 @@ const toolsAndProjects: WhatsNewItem[] = [
         "sopsy encrypt config/app.yaml",
         "-o config/app.yaml.encrypted",
       ),
-      "sopsy encrypt -wO .env",
+      "sopsy encrypt .env -w -O",
     ],
   },
   {
