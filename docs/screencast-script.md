@@ -12,7 +12,7 @@ Nobody types a PIN or touches a key. It takes about four minutes and writes `pub
 | `terminal.gif`, `.webp`, `.mp4`, `.png` | The terminal demo; `/start` plays the mp4, the png is its poster |
 | `diagram.gif`, `.webp`, `.mp4` | One round of the home page diagram |
 
-**The names never change.** The sopsy README and blog posts load them from `https://sopsy-cli.dev/demos/…`, so a new recording replaces them in place. GitHub does not play videos in a README: use the GIF there. Each GIF loops and stays under 5 MB, which the command and the tests check. The server caches these files for years, so link them with a version, `?v=2.4`; the site adds its own.
+**The names never change.** The sopsy README and blog posts load them from `https://sopsy-cli.dev/demos/…`, so a new recording replaces them in place. GitHub does not play videos in a README: use the GIF there. Each GIF loops and stays under 2 MB, which the command and the tests check. The server caches these files for years, so link them with a version, `?v=2.4`; the site adds its own.
 
 The build also copies `terminal.gif` to `/sopsy-demo-enclave.gif` and `/sopsy-demo-yubikey.gif`, which older pages load.
 
@@ -57,6 +57,6 @@ The command stops, and shows the output, when a step exits with an error, does n
 
 ## Needed
 
-A Mac with Docker (or OrbStack), `go`, `bun`, `git`, `bash` 5, `sops`, `age` 1.4 or newer, `agg`, `ffmpeg`, `img2webp` and `gif2webp` (from `webp`), `curl`, Chrome (`CHROME=/path` if it is not found), and the font FantasqueSansM Nerd Font Mono.
+A Mac with Docker (or OrbStack), `go`, `bun`, `git`, `bash` 5, `sops`, `age` 1.4 or newer, `agg`, `ffmpeg`, `img2webp` and `gif2webp` (from `webp`), `gifsicle`, `curl`, Chrome (`CHROME=/path` if it is not found), and the font FantasqueSansM Nerd Font Mono.
 
 `KEEP_TAKE=1` keeps `/tmp/sopsy-demo`, with the `.cast` file, for a look.

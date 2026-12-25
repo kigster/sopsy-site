@@ -23,8 +23,8 @@ OUTPUT = File.join(ROOT, "public/demos")
 # Short, because sopsy prints paths under it.
 TAKE = "/tmp/sopsy-demo"
 MARKER = ".sopsy-screencast"
-# GitHub's image proxy may refuse a larger GIF in a README.
-GIF_LIMIT = 5_000_000
+# Small enough to load quickly; GitHub's image proxy may refuse 5 MB in a README.
+GIF_LIMIT = 2_000_000
 # Found on the caller's PATH and linked into the take, so that the demo's own
 # PATH has nothing else: no real age-plugin-se, age-plugin-yubikey or ykman.
 TOOLS = %w[bash git sops age age-keygen age-plugin-tagpq].freeze
@@ -186,6 +186,12 @@ def draw(cast, theme, into)
   into
 end
 
+# Makes a GIF much smaller, as the last thing done to it, without resizing it:
+# text stays sharp. It keeps the frames' delays and the loop.
+def shrink(gif)
+  sh!("gifsicle", "-O3", "--lossy=40", "--batch", gif)
+end
+
 # asciicast -> one GIF (agg) per person, joined where the keyboard changes
 # hands -> mp4, GIF, webp and a picture of the last screen.
 def render(cast, into)
@@ -212,7 +218,9 @@ def render(cast, into)
     "#{joined_as}fps=6,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none:diff_mode=rectangle[out]",
     "-map", "[out]", gif)
   webp = File.join(into, "terminal.webp")
-  sh!("gif2webp", "-quiet", "-lossy", "-q", "60", gif, "-o", webp)
+  # Lossless, and from the GIF before it is shrunk.
+  sh!("gif2webp", "-quiet", "-m", "6", "-min_size", gif, "-o", webp)
+  shrink(gif)
   # The poster is the last screen: Alan has the secret.
   poster = File.join(into, "terminal.png")
   sh!("ffmpeg", "-y", "-v", "error", "-sseof", "-0.5", "-i", video, "-vf",
@@ -243,6 +251,7 @@ def film_diagram(into)
     File.join(stills, "%04d.png"))
   sh!("img2webp", "-loop", "0", "-lossy", "-q", "50", "-d", "80", *Dir.glob(File.join(stills, "*.png")).sort,
     "-o", "#{base}.webp")
+  shrink("#{base}.gif")
   %w[gif webp mp4].map { |kind| "#{base}.#{kind}" }
 end
 
@@ -251,7 +260,7 @@ abort("Usage: bin/screencasts VERSION [PATH-TO-SOPSY]") unless version&.match?(/
 lock = File.open("/tmp/sopsy-screencasts.lock", File::RDWR | File::CREAT, 0o600)
 abort("another recording is running") unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 LinuxBox.arch
-%w[curl tar go bun agg ffmpeg img2webp gif2webp].each { |tool| which(tool) }
+%w[curl tar go bun agg ffmpeg img2webp gif2webp gifsicle].each { |tool| which(tool) }
 sopsy &&= File.expand_path(sopsy)
 font_dir
 

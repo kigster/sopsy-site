@@ -116,10 +116,10 @@ describe("demo videos", () => {
     );
   });
 
-  it("have GIFs under 5 MB that loop for ever", async () => {
+  it("have GIFs under 2 MB that loop for ever", async () => {
     for (const name of ["diagram", "terminal"]) {
       const gif = demos(`${name}.gif`);
-      expect(gif.size).toBeLessThan(5_000_000);
+      expect(gif.size).toBeLessThan(2_000_000);
       // The NETSCAPE loop block: a count of 0 is for ever.
       const bytes = Buffer.from(await gif.arrayBuffer());
       const block = bytes.indexOf("NETSCAPE2.0");
