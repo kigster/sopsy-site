@@ -191,7 +191,7 @@ class Session
       rest: step["rest"],
       via: via(person, "--tty"),
       visible: !quiet)
-    fail!(command, "exited with #{status}", output) unless status.zero?
+    fail!(command, "exited with #{status}", output) unless status == step.fetch("status", 0)
     missing = Array(step["expect"]).reject { |line| output.include?(line) }
     fail!(command, "did not print #{missing.map(&:inspect).join(", ")}", output) if missing.any?
   end

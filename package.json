@@ -1,7 +1,7 @@
 {
   "name": "sopsy-site",
   "type": "module",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "Marketing site for sopsy — the missing developer experience for SOPS.",
   "scripts": {
     "dev": "astro dev",

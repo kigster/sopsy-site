@@ -82,12 +82,11 @@ steps:
     run: git clone -q ../origin.git demo && cd demo
     hold: 0.3
   - who: alan
-    run: sopsy run -- printenv WEATHER_API_KEY 2>&1 | tail -3
-    expect: ["Recovery failed because no master key"]
-    hold: 1
-  - who: alan
-    say: "Having the files is not enough: he needs a key."
-    hold: 3
+    run: sopsy run -- printenv WEATHER_API_KEY
+    # It is meant to fail, and sopsy says why and what to do.
+    status: 1
+    expect: ["none of your keys is on its list", 'sopsy join "Your Name"']
+    hold: 4.5
   - who: alan
     say: So he asks to join, with a key made inside his Mac.
     run: sopsy join "Alan Turing" -s enclave
