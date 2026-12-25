@@ -243,7 +243,7 @@ def film_diagram(into)
   input = ["-f", "concat", "-i", frames_list]
   sh!("ffmpeg", "-y", "-v", "error", *input, "-vf", "fps=25,format=yuv420p",
     "-c:v", "libx264", "-preset", "veryslow", "-crf", "26", "-movflags", "+faststart", "#{base}.mp4")
-  sh!("ffmpeg", "-y", "-v", "error", "-i", "#{base}.mp4", "-vf",
+  sh!("ffmpeg", "-y", "-v", "error", *input, "-vf",
     "fps=12.5,scale=540:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none",
     "#{base}.gif")
   stills = File.join(into, "stills")
