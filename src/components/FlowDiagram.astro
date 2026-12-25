@@ -403,8 +403,8 @@ const features = [
               <circle cx="13" cy="30" r="6"></circle>
               <rect x="7" y="-10" width="12" height="12" rx="2"></rect>
             </g>
-            <text x="103" y="52" class="fd__name">YubiKey</text>
-            <text x="103" y="75" class="fd__meta">Grace · PIV slot</text>
+            <text x="103" y="47" class="fd__owner">Grace’s</text>
+            <text x="103" y="71" class="fd__name">YubiKey</text>
             <text x="103" y="94" class="fd__meta">PIN + touch</text>
           </g>
 
@@ -417,8 +417,8 @@ const features = [
                 d="M6 -6 v6 M19 -6 v6 M32 -6 v6 M6 38 v6 M19 38 v6 M32 38 v6"
               ></path>
             </g>
-            <text x="103" y="230" class="fd__name">Secure Enclave</text>
-            <text x="103" y="253" class="fd__meta">Alan · Apple Silicon</text>
+            <text x="103" y="225" class="fd__owner">Alan’s</text>
+            <text x="103" y="249" class="fd__name">Secure Enclave</text>
             <text x="103" y="272" class="fd__meta">Touch ID</text>
           </g>
 
@@ -1066,6 +1066,11 @@ const features = [
   .fd__name--core {
     font-size: 28px;
   }
+  /* whose key it is */
+  .fd__owner {
+    font: 700 17px var(--font-display);
+    fill: var(--lime);
+  }
   .fd__meta {
     font: 500 14px var(--font-mono);
     fill: var(--bone-dim);
@@ -1078,6 +1083,13 @@ const features = [
     .fd__node:not(.fd__node--core) .fd__name {
       font-size: 26px;
       transform: translateY(24px);
+    }
+    .fd__node--hw:not(.fd__node--core) .fd__name {
+      transform: translateY(19px);
+    }
+    .fd__owner {
+      font-size: 25px;
+      transform: translateY(11px);
     }
     /* the step list says what the caption does */
     .fd__meta,
